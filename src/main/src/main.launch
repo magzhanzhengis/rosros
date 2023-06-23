@@ -1,0 +1,13 @@
+<launch>
+
+    <param name="camera_topic" value="/csi_cam_0/image_raw"/>
+
+    <node pkg="main" type="main.py" name="main" output="screen"/>
+
+
+    <include file="$(find jetson_csi_cam)/jetson_csi_cam.launch">
+        <arg name="width" default="240"/>
+        <arg name="height" default="144"/>
+        <arg name="fps" default="5"/>
+    </include>
+</launch>
