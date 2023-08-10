@@ -1,14 +1,12 @@
 <launch>
-    <include file="$(find jetson_csi_cam)/jetson_csi_cam.launch">
-        <arg name="width" default="720"/>
-        <arg name="height" default="480"/>
-        <arg name="fps" default="1"/>
-    </include>
 
     <param name="camera_topic" value="/csi_cam_0/image_raw"/>
 
-    <node pkg="main" type="core">
+    <node pkg="main" type="core" name="main" output="screen"/>
 
-    </node>
-
+    <include file="$(find jetson_csi_cam)/jetson_csi_cam.launch">
+        <arg name="width" default="240"/>
+        <arg name="height" default="144"/>
+        <arg name="fps" default="5"/>
+    </include>
 </launch>
