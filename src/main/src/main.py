@@ -17,7 +17,7 @@ from enums.commands import COMMAND_TYPE
 CAMERA_TOPIC = "/csi_cam_0/image_raw"
 IMU_TOPIC = "/imu/data"
 GPS_TOPIC = "/fix"
-WEBSOCKET_ADDR = "ws://34.88.182.215:9090/"
+WEBSOCKET_ADDR = "wss://clb0iumak1.execute-api.eu-north-1.amazonaws.com/production"
 bytevalue = 0x08
 bus = smbus.SMBus(1)
 address = 0x08
@@ -27,9 +27,7 @@ debug = True
 
 class core:
     WSconnected = False
-    server_ip = "34.88.182.215"
-    server_port = "9090"
-    WS_url = "ws://" + server_ip + ":" + server_port + "/"
+    WS_url = WEBSOCKET_ADDR
     ws = None
 
     def __init__(self):
@@ -43,7 +41,7 @@ class core:
     @staticmethod
     def websocket():
         if not core.WSconnected:
-            WS_url = "ws://" + core.server_ip + ":" + core.server_port
+            WS_url = WEBSOCKET_ADDR
             core.ws = websocket.WebSocketApp(
                 WS_url,
                 on_message=core.on_message,
