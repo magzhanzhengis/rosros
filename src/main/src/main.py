@@ -17,7 +17,7 @@ from enums.commands import COMMAND_TYPE
 CAMERA_TOPIC = "/csi_cam_0/image_raw"
 IMU_TOPIC = "/imu/data"
 GPS_TOPIC = "/fix"
-WEBSOCKET_ADDR = "wss://clb0iumak1.execute-api.eu-north-1.amazonaws.com/production"
+WEBSOCKET_ADDR = "ws://5.181.254.231:8080"
 bytevalue = 0x08
 bus = smbus.SMBus(1)
 address = 0x08
