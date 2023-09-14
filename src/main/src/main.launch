@@ -1,7 +1,4 @@
 <launch>
-    <!-- Set parameters -->
-    <param name="camera_topic" value="/csi_cam_0/image_raw"/>
-
     <!-- Launch the main.py node -->
     <node pkg="main" type="main.py" name="main" output="screen"/>
 
@@ -10,11 +7,4 @@
         <param name="port" value="/dev/ttyTHS1"/>
         <param name="baud" value="57600"/>
     </node>
-
-    <!-- Include the jetson_csi_cam.launch file -->
-    <include file="$(find jetson_csi_cam)/jetson_csi_cam.launch">
-        <arg name="width" default="240"/>
-        <arg name="height" default="144"/>
-        <arg name="fps" default="5"/>
-    </include>
 </launch>
