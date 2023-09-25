@@ -12,7 +12,7 @@ from cv_bridge import CvBridge
 # Define constants
 IMU_TOPIC = "/imu/data"
 GPS_TOPIC = "/fix"
-WEBSOCKET_ADDR = "ws://5.181.254.231:8080"
+WEBSOCKET_ADDR = "ws://35.228.43.37:8080/"
 BUS_ADDRESS = 0x08
 
 class Core:
@@ -86,6 +86,7 @@ class Core:
     # Process Command
     def process_command(self, cmd):
         cmd = json.loads(cmd)
+        cmd = json.loads(cmd.get('message'))
         x = int(cmd.get("x", 0) * 100)
         y = int(cmd.get("y", 0) * 100)
         print(x, y)
