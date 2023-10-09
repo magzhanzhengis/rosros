@@ -5,6 +5,15 @@ import json
 import websocket
 import base64
 import smbus
+import cv2
+import time
+import numpy as np
+
+import gi
+gi.require_version('Gst', '1.0')
+gi.require_version('GstVideo', '1.0')
+gi.require_version('GstRtspServer', '1.0')
+from gi.repository import GObject, Gst, GstVideo, GstRtspServer
 
 from sensor_msgs.msg import Imu, NavSatFix
 from cv_bridge import CvBridge
@@ -23,8 +32,25 @@ class Core:
     def __init__(self):
         rospy.init_node("core", anonymous=True)
         self.init_subscribers()
+	self.rtsp_stream()
         self.websocket()
         rospy.spin()
+
+    # RTSP Stream
+    def rtsp_stream(self):
+	Gst.init(None)
+	mainloop = GObject.MainLoop()
+	server = GstRtspServer.RTSPServer()
+	mounts = server.get_mount_points()
+	factory = GstRtspServer.RTSPMediaFactory()
+	factory.set_launch('( v4l2src device=/dev/video2 ! video/x-raw, format=YUY2, \
+			    width=640, height=480, framerate=30/1 ! nvvidconv ! \
+			    nvv4l2h264enc insert-sps-pps=1 idrinterval=30 insert-vui=1 ! \
+			    rtph264pay name=pay0 )')
+	mounts.add_factory("/main", factory)
+	server.attach(None)
+	print("Stream ready at rtsp://127.0.0.1:8554/main")
+	mainloop.run()
 
     # WebSocket Connection
     def websocket(self):
