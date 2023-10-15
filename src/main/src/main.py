@@ -21,7 +21,7 @@ from cv_bridge import CvBridge
 # Define constants
 IMU_TOPIC = "/imu/data"
 GPS_TOPIC = "/fix"
-WEBSOCKET_ADDR = "ws://35.228.43.37:8080/"
+WEBSOCKET_ADDR = "wss://mrbwjuh5n3.execute-api.eu-north-1.amazonaws.com/prod"
 BUS_ADDRESS = 0x08
 
 class Core:
@@ -32,8 +32,8 @@ class Core:
     def __init__(self):
         rospy.init_node("core", anonymous=True)
         self.init_subscribers()
+	self.websocket()
 	self.rtsp_stream()
-        self.websocket()
         rospy.spin()
 
     # RTSP Stream
@@ -68,6 +68,12 @@ class Core:
     # WebSocket callbacks
     def on_open(self, ws):
         Core.WSconnected = True
+	msg = {
+		"action": "send",
+		"message": "Connected to WebSocket",
+		}
+	print(msg)
+	Core.ws.send(json.dumps(msg))
         rospy.loginfo("[Core] connected to websocket")
 
     def on_close(self, ws):
@@ -82,15 +88,20 @@ class Core:
 
     # Component callbacks
     def gps_callback(self, data):
+	gps_data = {
+			"gps": {
+				"latitude": data.latitude,
+				"longitude": data.longitude,
+				}
+		    }
         if Core.WSconnected:
-            gps_data = {
-                "gps": {
-                    "latitude": data.latitude,
-                    "longitude": data.longitude,
-                    "altitude": data.altitude,
-                }
-            }
-            Core.ws.send(json.dumps(gps_data))
+            gps_msg = {
+			"action": "send",
+			"message": json.dumps(gps_data),
+			}
+	    print(gps_msg)
+            Core.ws.send(json.dumps(gps_msg))
+	    time.sleep(5)
 
     def write_data(self, value):
         byte_value = self.string_to_bytes(value)
@@ -112,7 +123,6 @@ class Core:
     # Process Command
     def process_command(self, cmd):
         cmd = json.loads(cmd)
-        cmd = json.loads(cmd.get('message'))
         x = int(cmd.get("x", 0) * 100)
         y = int(cmd.get("y", 0) * 100)
         print(x, y)
