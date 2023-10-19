@@ -89,13 +89,13 @@ class Core:
 		self.websocket()
 
 	def on_message(self, ws, message):
-		self.process_command(message)
+		self.handle_control(message)
 
 	def on_error(self, ws, error):
 		rospy.logerr("[Core] websocket error", error)
 
 	# I2C connection to Arduino
-	def write_data(self, value):
+	def i2c_write(self, value):
 		byte_value = [ord(c) for c in val]
 		print("start")
 		smbus.SMBus(1).write_i2c_block_data(
@@ -104,14 +104,14 @@ class Core:
 		print("end")
 		return -1
 
-	# Proccessing controls from the Console
-	def process_command(self, cmd):
+	# Handling controls from the Console
+	def handle_control(self, cmd):
 		cmd = json.loads(cmd)
 		x = int(cmd.get("x", 0) * 100)
 		y = int(cmd.get("y", 0) * 100)
 		print(x, y)
 		arg = "{},{}".format(x, y)
-		self.write_data(arg)
+		self.i2c_write(arg)
 
 # Main
 if __name__ == "__main__":
