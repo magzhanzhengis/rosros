@@ -96,7 +96,7 @@ class Core:
 
 	# I2C connection to Arduino
 	def i2c_write(self, value):
-		byte_value = [ord(c) for c in val]
+		byte_value = [ord(c) for c in value]
 		print("start")
 		smbus.SMBus(1).write_i2c_block_data(
 			BUS_ADDRESS, 0x00, byte_value
@@ -107,8 +107,9 @@ class Core:
 	# Handling controls from the Console
 	def handle_control(self, cmd):
 		cmd = json.loads(cmd)
-		x = int(cmd.get("x", 0) * 100)
-		y = int(cmd.get("y", 0) * 100)
+		control_data = cmd.get('control', {})
+		x = int(control_data.get("x", 0) * 100)
+		y = int(control_data.get("y", 0) * 100)
 		print(x, y)
 		arg = "{},{}".format(x, y)
 		self.i2c_write(arg)
