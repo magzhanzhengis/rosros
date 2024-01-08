@@ -98,7 +98,7 @@ class Core:
 	def i2c_write(self, value):
 		byte_value = [ord(c) for c in value]
 		print("start")
-		smbus.SMBus(1).write_i2c_block_data(
+		smbus.SMBus(8).write_i2c_block_data(
 			BUS_ADDRESS, 0x00, byte_value
 		)
 		print("end")
