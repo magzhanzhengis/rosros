@@ -23,12 +23,12 @@ BUS_ADDRESS = 0x08
 
 # LoRa callbacks
 def onConnection(interface, topic=pub.AUTO_TOPIC):
-    interface.sendText("Connecion established!")
-    print("Connecion established!")
+    interface.sendText("Connection established!")
+    print("Connection established!")
     
 def onLost(interface, topic=pub.AUTO_TOPIC):
-    interface.sendText("Connecion lost!")
-    print("Connecion lost!")
+    interface.sendText("Connection lost!")
+    print("Connection lost!")
     i2c_write(0,0)
 
 def onReceive(packet, interface):
