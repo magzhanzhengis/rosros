@@ -1,0 +1,4 @@
+ROS workspace files:
+
+Do not forget to `source devel/setup.bash`
+Also if there is an error related to /dev/ttyXXX: `sudo chmod 666 /dev/ttyXXX`

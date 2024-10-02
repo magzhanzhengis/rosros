@@ -1,4 +1,4 @@
-prefix=/home/nurover/ws/devel
+prefix=/home/jetson/catkin_ws/devel
 
 Name: main
 Description: Description of main

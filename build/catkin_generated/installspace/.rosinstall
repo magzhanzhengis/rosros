@@ -1,2 +1,2 @@
 - setup-file:
-    local-name: /home/nurover/ws/install/setup.sh
+    local-name: /home/jetson/catkin_ws/install/setup.sh

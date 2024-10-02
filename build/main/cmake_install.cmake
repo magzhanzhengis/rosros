@@ -1,8 +1,8 @@
-# Install script for directory: /home/nurover/ws/src/main
+# Install script for directory: /home/jetson/catkin_ws/src/main
 
 # Set the install prefix
 if(NOT DEFINED CMAKE_INSTALL_PREFIX)
-  set(CMAKE_INSTALL_PREFIX "/home/nurover/ws/install")
+  set(CMAKE_INSTALL_PREFIX "/home/jetson/catkin_ws/install")
 endif()
 string(REGEX REPLACE "/$" "" CMAKE_INSTALL_PREFIX "${CMAKE_INSTALL_PREFIX}")
 
@@ -38,21 +38,21 @@ if(NOT DEFINED CMAKE_CROSSCOMPILING)
 endif()
 
 if("x${CMAKE_INSTALL_COMPONENT}x" STREQUAL "xUnspecifiedx" OR NOT CMAKE_INSTALL_COMPONENT)
-  file(INSTALL DESTINATION "${CMAKE_INSTALL_PREFIX}/lib/pkgconfig" TYPE FILE FILES "/home/nurover/ws/build/main/catkin_generated/installspace/main.pc")
+  file(INSTALL DESTINATION "${CMAKE_INSTALL_PREFIX}/lib/pkgconfig" TYPE FILE FILES "/home/jetson/catkin_ws/build/main/catkin_generated/installspace/main.pc")
 endif()
 
 if("x${CMAKE_INSTALL_COMPONENT}x" STREQUAL "xUnspecifiedx" OR NOT CMAKE_INSTALL_COMPONENT)
   file(INSTALL DESTINATION "${CMAKE_INSTALL_PREFIX}/share/main/cmake" TYPE FILE FILES
-    "/home/nurover/ws/build/main/catkin_generated/installspace/mainConfig.cmake"
-    "/home/nurover/ws/build/main/catkin_generated/installspace/mainConfig-version.cmake"
+    "/home/jetson/catkin_ws/build/main/catkin_generated/installspace/mainConfig.cmake"
+    "/home/jetson/catkin_ws/build/main/catkin_generated/installspace/mainConfig-version.cmake"
     )
 endif()
 
 if("x${CMAKE_INSTALL_COMPONENT}x" STREQUAL "xUnspecifiedx" OR NOT CMAKE_INSTALL_COMPONENT)
-  file(INSTALL DESTINATION "${CMAKE_INSTALL_PREFIX}/share/main" TYPE FILE FILES "/home/nurover/ws/src/main/package.xml")
+  file(INSTALL DESTINATION "${CMAKE_INSTALL_PREFIX}/share/main" TYPE FILE FILES "/home/jetson/catkin_ws/src/main/package.xml")
 endif()
 
 if("x${CMAKE_INSTALL_COMPONENT}x" STREQUAL "xUnspecifiedx" OR NOT CMAKE_INSTALL_COMPONENT)
-  file(INSTALL DESTINATION "${CMAKE_INSTALL_PREFIX}/lib/main" TYPE PROGRAM FILES "/home/nurover/ws/build/main/catkin_generated/installspace/main.py")
+  file(INSTALL DESTINATION "${CMAKE_INSTALL_PREFIX}/lib/main" TYPE PROGRAM FILES "/home/jetson/catkin_ws/build/main/catkin_generated/installspace/main.py")
 endif()
 

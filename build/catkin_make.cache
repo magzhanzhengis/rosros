@@ -1,2 +1,2 @@
-gscam:jetson_csi_cam:main:mpu_6050_driver:roslink:web_video_server
--DCATKIN_DEVEL_PREFIX=/home/nurover/ws/devel -DCMAKE_INSTALL_PREFIX=/home/nurover/ws/install -G Unix Makefiles
+main
+-DCATKIN_DEVEL_PREFIX=/home/jetson/catkin_ws/devel -DCMAKE_INSTALL_PREFIX=/home/jetson/catkin_ws/install -G Unix Makefiles

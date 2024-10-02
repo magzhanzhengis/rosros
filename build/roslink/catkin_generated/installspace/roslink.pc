@@ -1,8 +1,0 @@
-prefix=/home/nurover/ws/install
-
-Name: roslink
-Description: Description of roslink
-Version: 0.0.0
-Cflags: 
-Libs: -L${prefix}/lib 
-Requires: 

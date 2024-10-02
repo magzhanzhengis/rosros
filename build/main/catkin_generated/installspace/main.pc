@@ -1,4 +1,4 @@
-prefix=/home/nurover/ws/install
+prefix=/home/jetson/catkin_ws/install
 
 Name: main
 Description: Description of main

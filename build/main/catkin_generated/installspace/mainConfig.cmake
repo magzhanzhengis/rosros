@@ -67,14 +67,14 @@ set(main_CONFIG_INCLUDED TRUE)
 
 # set variables for source/devel/install prefixes
 if("FALSE" STREQUAL "TRUE")
-  set(main_SOURCE_PREFIX /home/nurover/ws/src/main)
-  set(main_DEVEL_PREFIX /home/nurover/ws/devel)
+  set(main_SOURCE_PREFIX /home/jetson/catkin_ws/src/main)
+  set(main_DEVEL_PREFIX /home/jetson/catkin_ws/devel)
   set(main_INSTALL_PREFIX "")
   set(main_PREFIX ${main_DEVEL_PREFIX})
 else()
   set(main_SOURCE_PREFIX "")
   set(main_DEVEL_PREFIX "")
-  set(main_INSTALL_PREFIX /home/nurover/ws/install)
+  set(main_INSTALL_PREFIX /home/jetson/catkin_ws/install)
   set(main_PREFIX ${main_INSTALL_PREFIX})
 endif()
 
@@ -154,7 +154,7 @@ foreach(library ${libraries})
     set(lib_path "")
     set(lib "${library}-NOTFOUND")
     # since the path where the library is found is returned we have to iterate over the paths manually
-    foreach(path /home/nurover/ws/install/lib;/home/nurover/ws/devel/lib;/opt/ros/melodic/lib)
+    foreach(path /home/jetson/catkin_ws/install/lib;/home/jetson/catkin_ws/devel/lib;/opt/ros/noetic/lib)
       find_library(lib ${library}
         PATHS ${path}
         NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
@@ -211,7 +211,7 @@ foreach(depend ${depends})
   _unpack_libraries_with_build_configuration(main_LIBRARIES ${main_LIBRARIES})
 
   _list_append_unique(main_LIBRARY_DIRS ${${main_dep}_LIBRARY_DIRS})
-  list(APPEND main_EXPORTED_TARGETS ${${main_dep}_EXPORTED_TARGETS})
+  _list_append_deduplicate(main_EXPORTED_TARGETS ${${main_dep}_EXPORTED_TARGETS})
 endforeach()
 
 set(pkg_cfg_extras "")
