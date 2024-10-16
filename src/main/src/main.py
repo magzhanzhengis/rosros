@@ -9,6 +9,9 @@ import smbus
 import cv2
 import time
 import numpy as np
+# LoRa
+import meshtastic
+import meshtastic.serial_interface
 
 
 import odrive
@@ -21,6 +24,7 @@ from fibre.libfibre import ObjectLostError
 
 from sensor_msgs.msg import NavSatFix, Image
 from cv_bridge import CvBridge
+from pubsub import pub
 
 # Define constants
 CAMERA_TOPIC = "/usb_cam/image_raw"
@@ -43,28 +47,15 @@ class Odrive_Arm:
 
     def _configure_for_velocity(self):
         for axis in self.axes.values():
-            try:
-                axis.controller.config.vel_ramp_rate = 3
-                axis.controller.config.input_mode = INPUT_MODE_VEL_RAMP
-            except AttributeError:
-                pass
-            try:
-                self.odrv_YZ.save_configuration()
-            except ObjectLostError:
-                pass
-            except AttributeError:
-                pass
-            try:
-                self.odrv_X.save_configuration()
-            except ObjectLostError:
-                pass
-            except AttributeError:
-                pass
+            axis.controller.config.vel_ramp_rate = 3
+            axis.controller.config.input_mode = INPUT_MODE_VEL_RAMP
+            self.odrv_Y.save_configuration()
+            self.odrv_X.save_configuration()
 
     def _connect_to_odrive(self):
         print("finding YZ odrive...")
-        self.odrv_YZ = odrive.find_any(serial_number=self.serial_YZ)
-        assert self.odrv_YZ is not None and not isinstance(self.odrv_YZ, list)
+        self.odrv_Y = odrive.find_any(serial_number=self.serial_YZ)
+        assert self.odrv_Y is not None and not isinstance(self.odrv_Y, list)
 
         print("finding X odrive...")
         self.odrv_X = odrive.find_any(serial_number=self.serial_X)
@@ -73,25 +64,26 @@ class Odrive_Arm:
         self.axes = {
             "X": self.odrv_X.axis0,
             "A": self.odrv_X.axis1,
-            "Y": self.odrv_YZ.axis1,
-            "Z": self.odrv_YZ.axis0,
+            "Y": self.odrv_Y.axis1,
+            "Z": self.odrv_Y.axis0,
         }
         print("ODrives are connected, dumping previous errors")
         print("YZ Odrive Errors:")
-        dump_errors(self.odrv_YZ, True)
+        dump_errors(self.odrv_Y, True)
         print("X Odrive Errors:")
         dump_errors(self.odrv_X, True)
-        print("\n\n")
+        print("\nOdrive errors are here\n")
         for axis_id in self.axes:
             self._set_state(axis_id, AXIS_STATE_CLOSED_LOOP_CONTROL)
 
     def _check_connected(self):
         assert self.odrv_X is not None and not isinstance(self.odrv_X, list)
-        assert self.odrv_YZ is not None and not isinstance(self.odrv_YZ, list)
+        assert self.odrv_Y is not None and not isinstance(self.odrv_Y, list)
         assert self.axes is not None
 
     def move_axis(self, axis_id: str, velocity: float):
         assert axis_id in self.axes
+        print(f"axis[{axis_id}]")
         try:
             self.axes[axis_id].controller.input_vel = velocity
         except AttributeError:
@@ -104,12 +96,12 @@ class Odrive_Arm:
     def _set_state(self, axis_id: str, state):
         assert axis_id in self.axes
         axis = self.axes[axis_id]
+        print(axis_id)
         axis.requested_state = state
 
     def _hold(self):
         for axis_id in self.axes:
             self._set_state(axis_id, AXIS_STATE_IDLE)
-
 # Core class
 class Core:
 	WSconnected = False
@@ -118,17 +110,45 @@ class Core:
 
 	# Initiating core
 	def __init__(self):
-                rospy.init_node("core", anonymous=True)
+		rospy.init_node("core", anonymous=True)
 		# Odrive interface
-                self.arm = Odrive_Arm("207039925453", "207C398D5453")
-                self.websocket()
-                self.init_subscribers()
-                rospy.spin()
+		self.arm = Odrive_Arm("207039925453", "207C398D5453")
+		
+		#self.websocket()
+		
+		# LoRa interface
+		self.interface = meshtastic.serial_interface.SerialInterface(devPath="/dev/ttyUSB0")
+		self.init_subscribers()
+		rospy.spin()
+		
+		  
+        # LoRa callbacks
+	def on_lora_connect(self, interface, topic=pub.AUTO_TOPIC):
+		self.interface.sendText("Connection established!")
+		print("Connection established!")
+
+
+	def on_lora_lost(self, interface, topic=pub.AUTO_TOPIC):
+		self.interface.sendText("Connection lost!")
+		print("Connection lost!")
+		self.odrive_control(0, 0)
+
+
+	def on_lora_receive(self, packet, interface):
+		data = packet["decoded"]["text"]
+		print(f"Packet received: ", data)
+		if "control" in data:
+			self.handle_control(data)
+
 
 	# Initiating subscribers
 	def init_subscribers(self):
 		rospy.Subscriber(CAMERA_TOPIC, Image, self.camera_callback)
 		rospy.Subscriber(GPS_TOPIC, NavSatFix, self.gps_callback)
+		#LoRa subscribers
+		pub.subscribe(self.on_lora_connect, "meshtastic.connection.established")
+		pub.subscribe(self.on_lora_lost, "meshtastic.connection.lost")
+		pub.subscribe(self.on_lora_receive, "meshtastic.receive.text")
 
 	# Camera callback
 	def camera_callback(self, data):
@@ -140,19 +160,9 @@ class Core:
 
 	# GPS callback
 	def gps_callback(self, data):
-		gps_data = {
-			"gps": {
-				"latitude": data.latitude,
-				"longitude": data.longitude,
-			}
-		}
-		if Core.WSconnected:
-			gps_msg = {
-				"action": "send",
-				"message": json.dumps(gps_data),
-			}
-		Core.ws.send(json.dumps(gps_msg))
-		time.sleep(5)
+		gps_data = {"latitude": data.latitude, "longitude": data.longitude}
+		gps_msg = {"action": "send", "message": json.dumps(gps_data)}
+		# self.interface.sendText(gps_msg)
 
 	# WebSocket connection
 	def websocket(self):
@@ -204,7 +214,7 @@ class Core:
     		if x != 0:
     			left_speed += 500 * x
     			right_speed -= 500 * x
-    		self.arm.move((right_speed, right_speed, left_speed, left_speed))
+    		self.arm.move((-right_speed, -right_speed, left_speed, left_speed))
 
 	# Handling controls from the Console
 	def handle_control(self, cmd):
