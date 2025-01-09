@@ -114,10 +114,26 @@ class Odrive_Arm:
     def _hold(self):
         for axis_id in self.axes:
             self._set_state(axis_id, AXIS_STATE_IDLE)
+
+class VideoTrack(VideoStreamTrack):
+	def __init__(self):
+		super().__init__()
+		
+		self.frame = None
+
+	def set_frame(self, frame):
+		self.frame = frame
+
+	async def recv(self):
+		if self.frame is None:
+			return VideoFrame(width=640, height=480)
+
+
 # Core class
 class Core:
 	WSconnected = False
 	WS_url = WEBSOCKET_ADDR
+	video_track = VideoTrack()
 
 	# Initiating core
 	def __init__(self):
@@ -125,7 +141,7 @@ class Core:
 		rospy.loginfo("ROS node initialized.")
 		# Odrive interface
 		#self.arm = Odrive_Arm("207039925453", "207C398D5453")
-		self.image_track = VideoStreamTrack()
+		self.image_track = VideoTrack()
 		self.ws = None
 		self.pc = RTCPeerConnection(configuration=RTCConfiguration(iceServers=[RTCIceServer(urls='stun:stun.l.google.com:19302')]))
 		self.bridge = CvBridge()
@@ -138,7 +154,7 @@ class Core:
 		
 	# WebRTC initialization
 	async def setup_webrtc(self):
-		self.track = VideoStreamTrack()
+		self.track = VideoTrack()
 		self.pc.addTrack(self.track)
 		#await self.pc.setLocalDescription(await self.pc.createOffer())
 		#msg = {"webrtc_offer": json.loads(object_to_string(self.pc.localDescription))}
@@ -167,19 +183,24 @@ class Core:
 	def init_subscribers(self):
 		rospy.Subscriber(CAMERA_TOPIC, Image, self.camera_callback)
 		rospy.Subscriber(GPS_TOPIC, NavSatFix, self.gps_callback)
+		rospy.spin()
 		#LoRa subscribers
 		#pub.subscribe(self.on_lora_connect, "meshtastic.connection.established")
 		#pub.subscribe(self.on_lora_lost, "meshtastic.connection.lost")
 		#pub.subscribe(self.on_lora_receive, "meshtastic.receive.text")
 
 	# Camera callback
-	def camera_callback(self, data):
-		try:
-			cv_image = CvBridge().imgmsg_to_cv2(data, "bgr8")
-			self.image_track.frame = frame
-		except CvBridgeError as e:
-			rospy.logerr(e)
-			return
+	def camera_callback(self, msg):
+		bridge = CvBridge()
+		rospy.loginfo("Received an image message")
+		self.frame = bridge.imgmsg_to_cv2(msg, desired_encoding="bgr8")
+		self.video_track.set_frame(self.frame)
+
+	async def run_webrtc(self):
+		self.init_websocket()
+
+		while True:
+			frame = await self.video_track.recv()
 
 	# GPS callback
 	def gps_callback(self, data):
@@ -235,12 +256,12 @@ class Core:
 			msg = { "webrtc_answer": json.loads(object_to_string(self.pc.localDescription)) }
 			await self.ws.send(json.dumps(msg))
 		elif "webrtc_candidate" in data:
-		    cand = data["webrtc_candidate"]
-		    print("Typeof cand: ", type(cand))
-		    obj = self.candidate_from_sdp(cand)
-		    await self.pc.addIceCandidate(obj)
+			cand = data["webrtc_candidate"]
+			print("Typeof cand: ", type(cand))
+			obj = self.candidate_from_sdp(cand)
+			await self.pc.addIceCandidate(obj)
 		else:
-		    self.handle_control(message)
+			self.handle_control(message)
 
 	def on_error(self, error):
 		rospy.logerr("[Core] websocket error", error)
@@ -288,5 +309,5 @@ if __name__ == "__main__":
 		target=loop.run_until_complete, args=(core.init_websocket(),)
 		)
 	loop_thread.start()
-	rospy.spin()
+	# rospy.spin()
 	loop.stop()
