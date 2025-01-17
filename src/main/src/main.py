@@ -88,7 +88,7 @@ class Odrive_Arm:
         for axis_id in self.axes:
             self._set_state(axis_id, AXIS_STATE_CLOSED_LOOP_CONTROL)
 
-    def _check_connected(self):
+    def _check_connected(RTCPeerConnectionself):
         assert self.odrv_X is not None and not isinstance(self.odrv_X, list)
         assert self.odrv_Y is not None and not isinstance(self.odrv_Y, list)
         assert self.axes is not None
@@ -115,25 +115,14 @@ class Odrive_Arm:
         for axis_id in self.axes:
             self._set_state(axis_id, AXIS_STATE_IDLE)
 
-class VideoTrack(VideoStreamTrack):
-	def __init__(self):
-		super().__init__()
-		
-		self.frame = None
 
-	def set_frame(self, frame):
-		self.frame = frame
-
-	async def recv(self):
-		if self.frame is None:
-			return VideoFrame(width=640, height=480)
 
 
 # Core class
 class Core:
 	WSconnected = False
 	WS_url = WEBSOCKET_ADDR
-	video_track = VideoTrack()
+	
 
 	# Initiating core
 	def __init__(self):
@@ -141,9 +130,9 @@ class Core:
 		rospy.loginfo("ROS node initialized.")
 		# Odrive interface
 		#self.arm = Odrive_Arm("207039925453", "207C398D5453")
-		self.image_track = VideoTrack()
+		
 		self.ws = None
-		self.pc = RTCPeerConnection(configuration=RTCConfiguration(iceServers=[RTCIceServer(urls='stun:stun.l.google.com:19302')]))
+		
 		self.bridge = CvBridge()
 		self.relay = MediaRelay()
 		
@@ -152,13 +141,7 @@ class Core:
 		self.init_subscribers()
 		#rospy.spin()
 		
-	# WebRTC initialization
-	async def setup_webrtc(self):
-		self.track = VideoTrack()
-		self.pc.addTrack(self.track)
-		#await self.pc.setLocalDescription(await self.pc.createOffer())
-		#msg = {"webrtc_offer": json.loads(object_to_string(self.pc.localDescription))}
-		#await self.ws.send(json.dumps(msg))
+	
 		  
         # LoRa callbacks
 	def on_lora_connect(self, interface, topic=pub.AUTO_TOPIC):
@@ -180,7 +163,7 @@ class Core:
 
 
 	# Initiating subscribers
-	def init_subscribers(self):
+	def init_subscribjsoners(self):
 		rospy.Subscriber(CAMERA_TOPIC, Image, self.camera_callback)
 		rospy.Subscriber(GPS_TOPIC, NavSatFix, self.gps_callback)
 		rospy.spin()
@@ -196,11 +179,7 @@ class Core:
 		self.frame = bridge.imgmsg_to_cv2(msg, desired_encoding="bgr8")
 		self.video_track.set_frame(self.frame)
 
-	async def run_webrtc(self):
-		self.init_websocket()
-
-		while True:
-			frame = await self.video_track.recv()
+	
 
 	# GPS callback
 	def gps_callback(self, data):
@@ -208,60 +187,7 @@ class Core:
 		gps_msg = {"action": "send", "message": json.dumps(gps_data)}
 		# self.interface.sendText(gps_msg)
 		
-	# WebSocket initialization
-	async def init_websocket(self):
-		async with websockets.connect(WEBSOCKET_ADDR) as ws:
-			self.ws = ws
-			print('Websocket connected')
-			await self.setup_webrtc()
-			async for message in ws:
-				await self.on_message(message)
-		
-	# Convert candidate from SDP
-	def candidate_from_sdp(self, cand) -> RTCIceCandidate:
-		print("candidate recieved: ", cand)
-		sdp = cand["candidate"]
-		bits = sdp.split()
-		assert len(bits) >= 8
-
-		candidate = RTCIceCandidate(
-		    component=int(bits[1]),
-		    foundation=bits[0],
-		    ip=bits[4],
-		    port=int(bits[5]),
-		    priority=int(bits[3]),
-		    protocol=bits[2],
-		    type=bits[7],
-		    sdpMid=cand["sdpMid"],
-		    sdpMLineIndex=cand["sdpMLineIndex"],
-		)
-
-		for i in range(8, len(bits) - 1, 2):
-			if bits[i] == "raddr":
-				candidate.relatedAddress = bits[i + 1]
-			elif bits[i] == "rport":
-				candidate.relatedPort = int(bits[i + 1])
-			elif bits[i] == "tcptype":
-				candidate.tcpType = bits[i + 1]
-		print("candidate after processing: ", candidate)
-		return candidate
-
-	# WebSocket message handler
-	async def on_message(self, message):
-		print("on_message entered")
-		data = json.loads(message)
-		if "webrtc_offer" in data:
-			await self.pc.setRemoteDescription(object_from_string(json.dumps(data["webrtc_offer"])))
-			await self.pc.setLocalDescription(await self.pc.createAnswer())
-			msg = { "webrtc_answer": json.loads(object_to_string(self.pc.localDescription)) }
-			await self.ws.send(json.dumps(msg))
-		elif "webrtc_candidate" in data:
-			cand = data["webrtc_candidate"]
-			print("Typeof cand: ", type(cand))
-			obj = self.candidate_from_sdp(cand)
-			await self.pc.addIceCandidate(obj)
-		else:
-			self.handle_control(message)
+	
 
 	def on_error(self, error):
 		rospy.logerr("[Core] websocket error", error)
@@ -307,7 +233,7 @@ if __name__ == "__main__":
 	asyncio.set_event_loop(loop)
 	loop_thread = threading.Thread(
 		target=loop.run_until_complete, args=(core.init_websocket(),)
-		)
+	)
 	loop_thread.start()
 	# rospy.spin()
 	loop.stop()

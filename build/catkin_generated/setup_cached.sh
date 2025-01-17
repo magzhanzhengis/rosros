@@ -7,4 +7,10 @@
 # new environment variables
 
 # modified environment variables
+export CMAKE_PREFIX_PATH='/home/jetson/catkin_ws/devel:/opt/ros/noetic'
+export LD_LIBRARY_PATH='/home/jetson/catkin_ws/devel/lib:/opt/ros/noetic/lib:/opt/ros/noetic/lib/aarch64-linux-gnu:/usr/local/cuda/lib64'
+export PKG_CONFIG_PATH='/home/jetson/catkin_ws/devel/lib/pkgconfig:/opt/ros/noetic/lib/pkgconfig:/opt/ros/noetic/lib/aarch64-linux-gnu/pkgconfig'
 export PWD='/home/jetson/catkin_ws/build'
+export PYTHONPATH='/opt/ros/noetic/lib/python3/dist-packages'
+export ROSLISP_PACKAGE_DIRECTORIES='/home/jetson/catkin_ws/devel/share/common-lisp'
+export ROS_PACKAGE_PATH='/home/jetson/catkin_ws/src:/opt/ros/noetic/share'

@@ -6,3 +6,5 @@
 # testing this directory and lists subdirectories to be tested as well.
 subdirs("gtest")
 subdirs("main")
+subdirs("ros_opencv")
+subdirs("camera_controller")
