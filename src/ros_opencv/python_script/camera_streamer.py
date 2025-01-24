@@ -2,7 +2,7 @@
 
 import asyncio
 import websockets
-from aiortc import RTCPeerConnection, VideoStreamTrack, RTCSessionDescription, RTCConfiguration, RTCIceServer, RTCIceCandidate
+from aiortc import RTCPeerConnection, RTCSessionDescription, RTCConfiguration, RTCIceServer, RTCIceCandidate, MediaStreamTrack
 from aiortc.contrib.media import MediaPlayer
 import json
 import socket
@@ -10,11 +10,12 @@ import socket
 # Store active peer connections
 pcs = set()
 
-# Video stream track
-class CameraVideoTrack(VideoStreamTrack):
-    def __init__(self):
+
+class CameraVideoTrack(MediaStreamTrack):
+    def __init__(self, id):
         super().__init__()
-        self.player = MediaPlayer("/dev/video0")  # Webcam on Jetson device
+        self.player = MediaPlayer(f"/dev/video{id}")  # Webcam on Jetson device
+        self.kind = "video"
 
     async def recv(self):
         frame = await self.player.video.recv()
@@ -37,9 +38,12 @@ async def websocket_handler(websocket):
 
 
     try:
+        camera_track1 = CameraVideoTrack(0)
+        camera_track2 = CameraVideoTrack(4)
+        pc.addTrack(camera_track1)
+        pc.addTrack(camera_track2)
+
         # Create SDP offer
-        camera_track = CameraVideoTrack()
-        pc.addTrack(camera_track)
         offer = await pc.createOffer()
         await pc.setLocalDescription(offer)
 
@@ -56,7 +60,7 @@ async def websocket_handler(websocket):
         parsed_answer_json = json.loads(answer_json)  # First parse the JSON string
         answer1 = parsed_answer_json["message"]
         answer2 = json.loads(answer1)
-        answer = answer2["webrtc_answer"]  # Access the "webrtc_answer" field
+        answer = answer2["webrtc_answer"]
         
         answer = RTCSessionDescription(sdp=answer["sdp"], type=answer["type"])
         await pc.setRemoteDescription(answer)
@@ -84,7 +88,6 @@ async def websocket_handler(websocket):
             except Exception as e:
                 print(f"Error while handling ICE candidate: {e}")
                 break
-
 
 
     except websockets.ConnectionClosed:
