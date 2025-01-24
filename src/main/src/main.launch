@@ -1,19 +1,15 @@
 <launch>
-	<!-- Launch the main.py node -->
+
 	<node pkg="main" type="main.py" name="main" output="screen"/>
 
+	<node pkg="main" type="lora.py" name="movement_control"/>
+
+	<node pkg="ros_opencv" type="camera_streamer.py" name="camera_streamer"/>
+
 	<!-- Launch the nmea_serial_driver node for GPS data -->
-	<node pkg="nmea_navsat_driver" type="nmea_serial_driver" name="gps_driver">
-		<param name="port" value="/dev/ttyTHS1"/>
+	<!-- <node pkg="nmea_navsat_driver" type="nmea_serial_driver" name="gps_driver"-->
+		<!-- <param name="port" value="/dev/ttyTHS1"/>
 		<param name="baud" value="57600"/>
-	</node>
-	
-	<!-- Launch the usb_cam node for the camera -->
-	<node pkg="usb_cam" type="usb_cam_node" name="usb_cam">
-		<param name="video_device" value="/dev/video0"/>
-		<param name="image_width" value="1280"/>
-		<param name="image_height" value="720"/>
-		<param name="pixel_format" value="yuyv"/>
-		<param name="framerate" value="30"/>
-	</node>
+	</node> -->
+
 </launch>

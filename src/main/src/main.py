@@ -1,47 +1,24 @@
 #!/usr/bin/env python
 
 # Imports
-import threading
 import asyncio
 import rospy
 import json
-import websockets
-import base64
 import smbus
-import cv2
 import time
-import numpy as np
-# LoRa
-import meshtastic
-import meshtastic.serial_interface
-
 
 import odrive
-import sys
 from odrive.enums import *
 from odrive.utils import dump_errors
 from typing import Dict, Tuple, Any, Union
-from fibre.libfibre import ObjectLostError
 
-from cv_bridge import CvBridge, CvBridgeError
-from aiortc import (
-    RTCIceCandidate,
-    RTCPeerConnection,
-    RTCSessionDescription,
-    VideoStreamTrack,
-	RTCConfiguration, RTCIceServer
-)
-from aiortc.contrib.signaling import object_from_string, object_to_string
-from aiortc.contrib.media import MediaRelay
-from av import VideoFrame
+from sensor_msgs.msg import NavSatFix
+from std_msgs.msg import Char
 
-from sensor_msgs.msg import NavSatFix, Image
-from pubsub import pub
 
 # Define constants
-CAMERA_TOPIC = "/usb_cam/image_raw"
 GPS_TOPIC = "/fix"
-WEBSOCKET_ADDR = "ws://localhost:8000/"
+MOVE_TOPIC = "/wasd"
 BUS_ADDRESS = 0x08
 
 
@@ -115,82 +92,50 @@ class Odrive_Arm:
         for axis_id in self.axes:
             self._set_state(axis_id, AXIS_STATE_IDLE)
 
-
-
-
 # Core class
 class Core:
-	WSconnected = False
-	WS_url = WEBSOCKET_ADDR
-	
 
-	# Initiating core
 	def __init__(self):
 		rospy.init_node("core", anonymous=True)
 		rospy.loginfo("ROS node initialized.")
 		# Odrive interface
 		#self.arm = Odrive_Arm("207039925453", "207C398D5453")
 		
-		self.ws = None
-		
-		self.bridge = CvBridge()
-		self.relay = MediaRelay()
-		
-		# LoRa interface
-		#self.interface = meshtastic.serial_interface.SerialInterface(devPath="/dev/ttyUSB0")
 		self.init_subscribers()
-		#rospy.spin()
-		
-	
-		  
-        # LoRa callbacks
-	def on_lora_connect(self, interface, topic=pub.AUTO_TOPIC):
-		self.interface.sendText("Connection established!")
-		print("Connection established!")
+		rospy.spin()
 
 
-	def on_lora_lost(self, interface, topic=pub.AUTO_TOPIC):
-		self.interface.sendText("Connection lost!")
-		print("Connection lost!")
-		self.odrive_control(0, 0)
-
-
-	def on_lora_receive(self, packet, interface):
-		data = packet["decoded"]["text"]
-		print(f"Packet received: ", data)
-		if "control" in data:
-			self.handle_control(data)
-
-
-	# Initiating subscribers
-	def init_subscribjsoners(self):
-		rospy.Subscriber(CAMERA_TOPIC, Image, self.camera_callback)
-		rospy.Subscriber(GPS_TOPIC, NavSatFix, self.gps_callback)
+	def init_subscribers(self):
+		rospy.Subscriber(MOVE_TOPIC, Char, self.movement_callback)
+		#rospy.Subscriber(GPS_TOPIC, NavSatFix, self.gps_callback)
 		rospy.spin()
 		#LoRa subscribers
-		#pub.subscribe(self.on_lora_connect, "meshtastic.connection.established")
-		#pub.subscribe(self.on_lora_lost, "meshtastic.connection.lost")
-		#pub.subscribe(self.on_lora_receive, "meshtastic.receive.text")
 
-	# Camera callback
-	def camera_callback(self, msg):
-		bridge = CvBridge()
-		rospy.loginfo("Received an image message")
-		self.frame = bridge.imgmsg_to_cv2(msg, desired_encoding="bgr8")
-		self.video_track.set_frame(self.frame)
 
-	
-
-	# GPS callback
 	def gps_callback(self, data):
 		gps_data = {"latitude": data.latitude, "longitude": data.longitude}
 		gps_msg = {"action": "send", "message": json.dumps(gps_data)}
 		# self.interface.sendText(gps_msg)
-		
-	
+
+
+	def movement_callback(self, data):
+		self.move = data.data
+		print( self.move )
+		if chr(self.move) == 'w':
+			self.arm.move([500,500])
+		elif chr(self.move) == 'a':
+			self.arm.move([-500,-500])
+		elif chr(self.move) == 's':
+			self.arm.move([-500,-500])
+		elif chr(self.move) == 'd':
+			self.arm.move([500,500])
+		else:
+			self.arm.move([0,0])
+
 
 	def on_error(self, error):
 		rospy.logerr("[Core] websocket error", error)
+
 
 	# I2C connection to Arduino
 	def i2c_write(self, value):
@@ -201,7 +146,8 @@ class Core:
 		)
 		print("end")
 		return -1
-		
+
+
 	# ODrive Motor control
 	def odrive_control(self, x, y):
 		left_speed = 500 * y
@@ -210,6 +156,7 @@ class Core:
 			left_speed += 500 * x
 			right_speed -= 500 * x
 		#self.arm.move((-right_speed, -right_speed, left_speed, left_speed))
+
 
 	# Handling controls from the Console
 	def handle_control(self, cmd):
@@ -224,16 +171,10 @@ class Core:
 		# arg = "{},{}".format(x, y)
 		# self.i2c_write(arg)
 
-# Main
+
 if __name__ == "__main__":
 	core = Core()
 
-	# Run the asyncio event loop in a separate thread
 	loop = asyncio.new_event_loop()
 	asyncio.set_event_loop(loop)
-	loop_thread = threading.Thread(
-		target=loop.run_until_complete, args=(core.init_websocket(),)
-	)
-	loop_thread.start()
-	# rospy.spin()
 	loop.stop()
