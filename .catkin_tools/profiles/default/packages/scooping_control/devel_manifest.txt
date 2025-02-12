@@ -1,0 +1,5 @@
+scooping_control
+/home/jetson/catkin_ws/devel/.private/scooping_control/cmake.lock /home/jetson/catkin_ws/devel/./cmake.lock
+/home/jetson/catkin_ws/devel/.private/scooping_control/lib/pkgconfig/scooping_control.pc /home/jetson/catkin_ws/devel/lib/pkgconfig/scooping_control.pc
+/home/jetson/catkin_ws/devel/.private/scooping_control/share/scooping_control/cmake/scooping_controlConfig-version.cmake /home/jetson/catkin_ws/devel/share/scooping_control/cmake/scooping_controlConfig-version.cmake
+/home/jetson/catkin_ws/devel/.private/scooping_control/share/scooping_control/cmake/scooping_controlConfig.cmake /home/jetson/catkin_ws/devel/share/scooping_control/cmake/scooping_controlConfig.cmake

@@ -99,7 +99,8 @@ class Core:
 		rospy.init_node("core", anonymous=True)
 		rospy.loginfo("ROS node initialized.")
 		# Odrive interface
-		#self.arm = Odrive_Arm("207039925453", "207C398D5453")
+		# self.arm = Odrive_Arm("0xffffabd05040")
+
 		
 		self.init_subscribers()
 		rospy.spin()
@@ -122,13 +123,13 @@ class Core:
 		self.move = data.data
 		print( self.move )
 		if chr(self.move) == 'w':
-			self.arm.move([500,500])
+			self.arm.move([500,500,500,500])
 		elif chr(self.move) == 'a':
-			self.arm.move([-500,-500])
+			self.arm.move([-500,-500,500,500])
 		elif chr(self.move) == 's':
-			self.arm.move([-500,-500])
+			self.arm.move([-500,-500,-500,-500])
 		elif chr(self.move) == 'd':
-			self.arm.move([500,500])
+			self.arm.move([500,500,-500,-500])
 		else:
 			self.arm.move([0,0])
 

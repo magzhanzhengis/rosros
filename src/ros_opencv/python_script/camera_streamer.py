@@ -3,6 +3,7 @@
 import asyncio
 import websockets
 from aiortc import RTCPeerConnection, RTCSessionDescription, RTCConfiguration, RTCIceServer, RTCIceCandidate, MediaStreamTrack
+# from aiortc.contrib.signaling import smthng
 from aiortc.contrib.media import MediaPlayer
 import json
 import socket
@@ -39,7 +40,7 @@ async def websocket_handler(websocket):
 
     try:
         camera_track1 = CameraVideoTrack(0)
-        camera_track2 = CameraVideoTrack(4)
+        camera_track2 = CameraVideoTrack(2)
         pc.addTrack(camera_track1)
         pc.addTrack(camera_track2)
 

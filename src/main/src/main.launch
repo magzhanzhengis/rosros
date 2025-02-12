@@ -6,6 +6,14 @@
 
 	<node pkg="ros_opencv" type="camera_streamer.py" name="camera_streamer"/>
 
+	<include file="$(find realsense2_camera)/launch/rs_camera.launch">
+        <arg name="align_depth" value="true"/>
+    </include>
+
+	<group ns="camera">
+        <param name="aligned_depth_to_color" value="true"/>
+    </group>
+	
 	<!-- Launch the nmea_serial_driver node for GPS data -->
 	<!-- <node pkg="nmea_navsat_driver" type="nmea_serial_driver" name="gps_driver"-->
 		<!-- <param name="port" value="/dev/ttyTHS1"/>

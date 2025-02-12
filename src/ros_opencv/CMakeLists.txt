@@ -163,8 +163,7 @@ include_directories(
 ## Mark executable scripts (Python etc.) for installation
 ## in contrast to setup.py, you can choose the destination
 catkin_install_python(PROGRAMS
-  python_script/camera_publisher.py
-  python_script/camera_subscriber.py
+  python_script/camera_streamer.py
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )
 

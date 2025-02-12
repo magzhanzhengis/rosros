@@ -68,7 +68,7 @@ set(main_CONFIG_INCLUDED TRUE)
 # set variables for source/devel/install prefixes
 if("FALSE" STREQUAL "TRUE")
   set(main_SOURCE_PREFIX /home/jetson/catkin_ws/src/main)
-  set(main_DEVEL_PREFIX /home/jetson/catkin_ws/devel)
+  set(main_DEVEL_PREFIX /home/jetson/catkin_ws/devel/.private/main)
   set(main_INSTALL_PREFIX "")
   set(main_PREFIX ${main_DEVEL_PREFIX})
 else()
@@ -154,7 +154,7 @@ foreach(library ${libraries})
     set(lib_path "")
     set(lib "${library}-NOTFOUND")
     # since the path where the library is found is returned we have to iterate over the paths manually
-    foreach(path /home/jetson/catkin_ws/install/lib;/home/jetson/catkin_ws/devel/lib;/opt/ros/noetic/lib)
+    foreach(path /home/jetson/catkin_ws/install/lib;/home/jetson/catkin/devel/lib;/home/jetson/catkin_ws1/devel/lib;/home/jetson/catkin_ws/devel/lib;/opt/ros/noetic/lib)
       find_library(lib ${library}
         PATHS ${path}
         NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
