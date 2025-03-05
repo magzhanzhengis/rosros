@@ -1,18 +1,20 @@
 <launch>
-
-	<node pkg="main" type="main.py" name="main" output="screen"/>
-
-	<node pkg="main" type="lora.py" name="movement_control"/>
-
-	<node pkg="ros_opencv" type="camera_streamer.py" name="camera_streamer"/>
-
 	<include file="$(find realsense2_camera)/launch/rs_camera.launch">
-        <arg name="align_depth" value="true"/>
+        <arg name="align_depth" value="true"/>	
     </include>
 
 	<group ns="camera">
         <param name="aligned_depth_to_color" value="true"/>
     </group>
+	<node pkg="main" type="main.py" name="main" output="screen"/>
+	<node pkg="main" type="aruco.py" name="distance" output="screen" />
+	<node pkg="main" type="lora.py" name="movement_control"/>
+
+	<!-- <node pkg="ros_opencv" type="camera_streamer.py" name="camera_streamer"/> 
+
+	<node pkg="scooping_control" type="scooping_websocket_server.py" name="scooping_control"/> -->
+
+	<!-- <node pkg="main" type="roboarm.py" name="roboarm_control"/> -->
 	
 	<!-- Launch the nmea_serial_driver node for GPS data -->
 	<!-- <node pkg="nmea_navsat_driver" type="nmea_serial_driver" name="gps_driver"-->

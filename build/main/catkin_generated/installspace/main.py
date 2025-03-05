@@ -13,7 +13,7 @@ from odrive.utils import dump_errors
 from typing import Dict, Tuple, Any, Union
 
 from sensor_msgs.msg import NavSatFix
-from std_msgs.msg import Char
+from std_msgs.msg import Char, Float64
 
 
 # Define constants
@@ -32,14 +32,7 @@ class Odrive_Arm:
         self.serial_YZ = serial_YZ
         self.axes = {}  # Initialize axes dictionary
         self._connect_to_odrive()
-        self._configure_for_velocity()
 
-    def _configure_for_velocity(self):
-        for axis in self.axes.values():
-            axis.controller.config.vel_ramp_rate = 3
-            axis.controller.config.input_mode = INPUT_MODE_VEL_RAMP
-            self.odrv_Y.save_configuration()
-            self.odrv_X.save_configuration()
 
     def _connect_to_odrive(self):
         print("finding YZ odrive...")
@@ -99,13 +92,16 @@ class Core:
 		rospy.init_node("core", anonymous=True)
 		rospy.loginfo("ROS node initialized.")
 		# Odrive interface
-		# self.arm = Odrive_Arm("0xffffabd05040")
+		self.turn = 0
+		self.arm = Odrive_Arm("207039925453", "207C398D5453")
+
 		
 		self.init_subscribers()
 		rospy.spin()
 
 
 	def init_subscribers(self):
+		# rospy.Subscriber("/distance", Float64, self.dist_callback)
 		rospy.Subscriber(MOVE_TOPIC, Char, self.movement_callback)
 		#rospy.Subscriber(GPS_TOPIC, NavSatFix, self.gps_callback)
 		rospy.spin()
@@ -121,17 +117,29 @@ class Core:
 	def movement_callback(self, data):
 		self.move = data.data
 		print( self.move )
-		# if chr(self.move) == 'w':
-		# 	self.arm.move([500,500,500,500])
-		# elif chr(self.move) == 'a':
-		# 	self.arm.move([-500,-500,500,500])
-		# elif chr(self.move) == 's':
-		# 	self.arm.move([-500,-500,-500,-500])
-		# elif chr(self.move) == 'd':
-		# 	self.arm.move([500,500,-500,-500])
-		# else:
-		# 	self.arm.move([0,0])
+		if chr(self.move) == 'w':
+			self.arm.move([50,50,-50,-50])
+		elif chr(self.move) == 'a':
+			self.arm.move([50,50,50,50])
+		elif chr(self.move) == 's':
+			self.arm.move([-50,-50,50,50])
+		elif chr(self.move) == 'd':
+			self.arm.move([-50,-50,-50,-50])
+		else:
+			self.arm.move([0,0,0,0])
 
+	def dist_callback(self, data):
+		dist = data.data
+		if ( dist == -1 ):
+			if ( self.turn == 1 ):
+				self.turn = 0
+				self.arm.move([0,0,0,0])
+		elif ( dist <= 40 ):
+			self.turn = 0
+			self.arm.move([0,0,0,0])
+		else:
+			self.turn = 1
+			self.arm.move([50,50,-50,-50])
 
 	def on_error(self, error):
 		rospy.logerr("[Core] websocket error", error)

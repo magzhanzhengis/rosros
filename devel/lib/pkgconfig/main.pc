@@ -1,1 +1,8 @@
-/home/jetson/catkin_ws/devel/.private/main/lib/pkgconfig/main.pc
+prefix=/home/jetson/catkin_ws/devel
+
+Name: main
+Description: Description of main
+Version: 0.0.0
+Cflags: 
+Libs: -L${prefix}/lib 
+Requires: 

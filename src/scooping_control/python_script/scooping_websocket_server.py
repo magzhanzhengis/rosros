@@ -4,9 +4,10 @@ import rospy
 import asyncio
 import websockets
 import serial
+import time
 
 # Serial connection to Arduino
-ARDUINO_PORT = "/dev/ttyACM0"  # Adjust if needed
+ARDUINO_PORT = "/dev/ttyARDUINOSCOOPING"  # Adjust if needed
 BAUD_RATE = 9600
 
 # Initialize ROS node
@@ -14,8 +15,14 @@ BAUD_RATE = 9600
 
 try:
     arduino = serial.Serial(ARDUINO_PORT, BAUD_RATE, timeout=1)
+    time.sleep(2)
+    arduino.write(b"JETSON_READY\n")
+    response = arduino.readline().decode('utf-8').strip()
+    if response == "ARDUINO_READY":
+        rospy.loginfo(f"Connected to Arduino on {ARDUINO_PORT}")
+    else:
+        rospy.logerr("Fail: Arduino didn't send correct response")
     print(arduino)
-    rospy.loginfo(f"Connected to Arduino on {ARDUINO_PORT}")
 except Exception as e:
     rospy.logerr(f"Failed to connect to Arduino: {e}")
     arduino = None

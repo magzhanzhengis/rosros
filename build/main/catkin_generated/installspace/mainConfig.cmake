@@ -68,7 +68,7 @@ set(main_CONFIG_INCLUDED TRUE)
 # set variables for source/devel/install prefixes
 if("FALSE" STREQUAL "TRUE")
   set(main_SOURCE_PREFIX /home/jetson/catkin_ws/src/main)
-  set(main_DEVEL_PREFIX /home/jetson/catkin_ws/devel/.private/main)
+  set(main_DEVEL_PREFIX /home/jetson/catkin_ws/devel)
   set(main_INSTALL_PREFIX "")
   set(main_PREFIX ${main_DEVEL_PREFIX})
 else()

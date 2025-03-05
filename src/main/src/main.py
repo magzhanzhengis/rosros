@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
 
 # Imports
 import asyncio
@@ -13,7 +13,7 @@ from odrive.utils import dump_errors
 from typing import Dict, Tuple, Any, Union
 
 from sensor_msgs.msg import NavSatFix
-from std_msgs.msg import Char
+from std_msgs.msg import Char, Float64
 
 
 # Define constants
@@ -32,14 +32,7 @@ class Odrive_Arm:
         self.serial_YZ = serial_YZ
         self.axes = {}  # Initialize axes dictionary
         self._connect_to_odrive()
-        self._configure_for_velocity()
 
-    def _configure_for_velocity(self):
-        for axis in self.axes.values():
-            axis.controller.config.vel_ramp_rate = 3
-            axis.controller.config.input_mode = INPUT_MODE_VEL_RAMP
-            self.odrv_Y.save_configuration()
-            self.odrv_X.save_configuration()
 
     def _connect_to_odrive(self):
         print("finding YZ odrive...")
@@ -62,13 +55,15 @@ class Odrive_Arm:
         print("X Odrive Errors:")
         dump_errors(self.odrv_X, True)
         print("\nOdrive errors are here\n")
-        for axis_id in self.axes:
-            self._set_state(axis_id, AXIS_STATE_CLOSED_LOOP_CONTROL)
 
-    def _check_connected(RTCPeerConnectionself):
-        assert self.odrv_X is not None and not isinstance(self.odrv_X, list)
-        assert self.odrv_Y is not None and not isinstance(self.odrv_Y, list)
-        assert self.axes is not None
+        # for axis_id in self.axes:
+        #     self._set_state(axis_id, AXIS_STATE_CLOSED_LOOP_CONTROL)
+
+    # def _check_connected(self):
+    #     assert self.odrv_X is not None and not isinstance(self.odrv_X, list)
+    #     assert self.odrv_Y is not None and not isinstance(self.odrv_Y, list)
+    #     assert self.axes is not None
+	
 
     def move_axis(self, axis_id: str, velocity: float):
         assert axis_id in self.axes
@@ -99,19 +94,61 @@ class Core:
 		rospy.init_node("core", anonymous=True)
 		rospy.loginfo("ROS node initialized.")
 		# Odrive interface
-		# self.arm = Odrive_Arm("0xffffabd05040")
+		self.turn = 0
+		self.auto = 0
+		self.motor_is_connected = False
+		self.arm = Odrive_Arm("207039925453", "207C398D5453")
 
+		self.go_to_close_loop()
+
+		# self.move_auto()
+		# self.auto = 1
 		
 		self.init_subscribers()
 		rospy.spin()
 
 
 	def init_subscribers(self):
+		rospy.Subscriber("/distance", Float64, self.dist_callback)
 		rospy.Subscriber(MOVE_TOPIC, Char, self.movement_callback)
 		#rospy.Subscriber(GPS_TOPIC, NavSatFix, self.gps_callback)
 		rospy.spin()
 		#LoRa subscribers
 
+	def go_to_close_loop(self):
+		for axis_id in self.arm.axes:
+			while self.arm.axes[axis_id].current_state != 1 and self.arm.axes[axis_id].current_state != 8:
+				print( self.arm.axes[axis_id].current_state )
+				time.sleep(1)
+			self.arm._set_state(axis_id, AXIS_STATE_CLOSED_LOOP_CONTROL)
+		print(1)
+
+	def check_connected(self):
+		try:
+			assert self.arm.odrv_X is not None and not isinstance(self.arm.odrv_X, list)
+			assert self.arm.odrv_Y is not None and not isinstance(self.arm.odrv_Y, list)
+
+			# Check if ODrive responds
+			assert self.arm.odrv_X.vbus_voltage > 0, "ODrive X is not responding"
+			assert self.arm.odrv_Y.vbus_voltage > 0, "ODrive YZ is not responding"
+
+			# Ensure axes are available
+			for axis_id, axis in self.arm.axes.items():
+				assert axis is not None, f"Axis {axis_id} is not available"
+
+			return True  # ODrive is connected
+
+		except Exception as e:
+			print(f"ODrive connection check failed: {e}")
+			return False  # ODrive is not connected
+
+	def move_auto(self):
+		for i in range(3):
+			self.arm.move([50,50,50,50])
+			time.sleep(2)
+			self.arm.move([-50,-50,50,50])
+			time.sleep(i)
+		self.arm.move([0,0,0,0])
 
 	def gps_callback(self, data):
 		gps_data = {"latitude": data.latitude, "longitude": data.longitude}
@@ -120,19 +157,42 @@ class Core:
 
 
 	def movement_callback(self, data):
+		connected = self.check_connected()
+		if connected == False:
+			self.arm._connect_to_odrive()
+			self.go_to_close_loop()
+
+		print( data.data )
+
 		self.move = data.data
 		print( self.move )
 		if chr(self.move) == 'w':
-			self.arm.move([500,500,500,500])
+			self.arm.move([-50,-50,50,50])
 		elif chr(self.move) == 'a':
-			self.arm.move([-500,-500,500,500])
+			self.arm.move([50,50,50,50])
 		elif chr(self.move) == 's':
-			self.arm.move([-500,-500,-500,-500])
+			self.arm.move([50,50,-50,-50])
 		elif chr(self.move) == 'd':
-			self.arm.move([500,500,-500,-500])
+			self.arm.move([-50,-50,-50,-50])
+		elif chr(self.move) == 'h':
+			self.arm.move([0,0,0,0])
 		else:
-			self.arm.move([0,0])
+			if self.move == 2:
+				self.auto = 0
+				self.arm.move([0,0,0,0])
 
+
+
+	def dist_callback(self, data):
+		dist = data.data
+		if dist == -1 and self.auto == 1:
+			self.arm.move([50,50,50,50])
+		elif ( dist <= 40 and self.auto == 1 ):
+			self.turn = 0
+			self.arm.move([0,0,0,0])
+		elif self.auto == 1:
+			self.turn = 1
+			self.arm.move([-50,-50,50,50])
 
 	def on_error(self, error):
 		rospy.logerr("[Core] websocket error", error)
@@ -176,6 +236,19 @@ class Core:
 if __name__ == "__main__":
 	core = Core()
 
-	loop = asyncio.new_event_loop()
-	asyncio.set_event_loop(loop)
-	loop.stop()
+	# loop = asyncio.new_event_loop()
+	# asyncio.set_event_loop(loop)
+	# loop.stop()
+
+
+
+# odrv0.axis0.requested_state = AXIS_STATE_IDLE
+# odrv0.axis1.requested_state = AXIS_STATE_IDLE
+# odrv1.axis0.requested_state = AXIS_STATE_IDLE
+# odrv1.axis1.requested_state = AXIS_STATE_IDLE
+
+
+# odrv0.axis0.controller.input_pos = 0
+# odrv0.axis1.controller.input_vel = 0
+# odrv1.axis0.controller.input_vel = 0
+# odrv1.axis1.controller.input_vel = 0

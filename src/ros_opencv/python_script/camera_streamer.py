@@ -26,6 +26,8 @@ async def websocket_handler(websocket):
     """Handle WebSocket signaling."""
     print("Client connected")
     configuration = RTCConfiguration(iceServers=[RTCIceServer(urls='stun:stun.l.google.com:19302')])
+    # configuration = RTCConfiguration(iceServers=[RTCIceServer(urls='')])
+    # configuration = RTCConfiguration(iceServers=[RTCIceServer(urls='turn:openrelay.metered.ca:80', username='openrelayproject', credentials='openrelayproject')])
     pc = RTCPeerConnection(configuration=configuration)
     pcs.add(pc)
 
@@ -39,8 +41,8 @@ async def websocket_handler(websocket):
 
 
     try:
-        camera_track1 = CameraVideoTrack(0)
-        camera_track2 = CameraVideoTrack(2)
+        camera_track1 = CameraVideoTrack(6)
+        camera_track2 = CameraVideoTrack(4)
         pc.addTrack(camera_track1)
         pc.addTrack(camera_track2)
 
