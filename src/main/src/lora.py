@@ -1,61 +1,113 @@
 #!/usr/bin/env python3
-import serial 
+import serial
+import time
+import os
 import rospy
 from std_msgs.msg import Char
 
-# seriar = serial.Serial(port="/dev/ttyLORA", baudrate=115200)
-seriar = serial.Serial(port="/dev/ttyUSB0", baudrate=115200)
+# Use custom port or default
+port = "/dev/ttyUSB0"  # change to "/dev/ttyLORA" if using udev rule
+baudrate = 115200
+seriar = None
 
-#msg for showing that the arm is connected "ARM_CONNECTED"
-#for error "ARM_ERROR"
-# def send_via_lora(msg):
-#     # seriar.write(msg)
-#     print(msg)
+def find_lora():
+    global seriar
+    rospy.loginfo(f"Waiting for {port} to become available...")
 
+    while not rospy.is_shutdown():
+        if os.path.exists(port):
+            try:
+                seriar = serial.Serial(port=port, baudrate=baudrate)
+                rospy.loginfo(f"Connected to {port}")
+                return
+            except serial.SerialException as e:
+                rospy.logwarn(f"Error connecting to {port}: {e}")
+        else:
+            rospy.logwarn(f"{port} not found. Retrying in 1 second...")
+        time.sleep(1)
+
+def check_lora():
+    global seriar
+    if seriar is not None:
+        if not os.path.exists(port) or not seriar.is_open:
+            rospy.logwarn("LoRa disconnected. Reconnecting...")
+            pub.publish(ord('h'))  # Publish 's' on disconnect
+            try:
+                seriar.close()
+            except:
+                pass
+            seriar = None
+            find_lora()
+
+def parse_message(ser):
+    ser = ser.strip()  # remove \n and extra spaces
+    mapping = {
+        'forward': 'w',
+        'left': 'a',
+        'right': 'd',
+        'back': 's',
+        'stop': 'h',
+        '1': '1',
+        '2': '2',
+        # Add more mappings as needed
+        # 'ARM_ON': 'o',
+        # 'ARM_OFF': 'f',
+        # 'REBOOT': 'r',
+        # 'GRIPPER_OPEN': 'g',
+        # 'GRIPPER_CLOSE': 'c',
+        # 'GRIPPER_STOP': 't',
+        # 'x': 'x',
+        # 'y': 'y',
+        # 'z': 'z',
+        # 'l': 'l',
+        # 'idle': 'i',
+    }
+    return mapping.get(ser, '')
 
 def talker():
-    rospy.init_node('MOVE MOVE', anonymous=True)
+    global seriar
+    rospy.init_node('MOVE_MOVE', anonymous=True)
     pub = rospy.Publisher('/wasd', Char, queue_size=1)
-    while not rospy.is_shutdown():
-        value = seriar.readline()
-        ser = str(value, 'UTF-8')
-        ch = ''
-        if ser == 'c+00000+10000\n':
-              ch = 'w'
-        elif ser == 'c-10000+00000\n':
-             ch = 'a'
-        elif ser == 'c+10000+00000\n':
-            ch = 'd'
-        elif ser == 'c+00000-10000\n':
-            ch = 's'
-        elif ser == 'c+00000+00000\n':
-            ch = 'h'
-        elif ser == '1':
-            ch = '1'
-        elif ser == '2':
-            ch = '2'
-        elif ser == 'ARM_ON\n':
-            ch = 'o'
-        elif ser == 'ARM_OFF\n':
-            ch = 'f'
-        elif ser == 'REBOOT\n':
-            ch = 'r'
-        elif ser == 'GRIPPER_OPEN\n':
-            ch = 'g'
-        elif ser == 'GRIPPER_CLOSE\n':
-            ch = 'c'
-        elif ser == 'GRIPPER_STOP\n':
-            ch = 't'
-        elif ser == 'x\n':
-            ch = 'x'
-        elif ser == 'y\n':
-            ch = 'y'
-        elif ser == 'z\n':
-            ch = 'z'
-        elif ser == 'l\n':
-            ch = 'l'
-        elif ser == 'idle\n':
-            ch = 'i'
-        pub.publish(ord(ch))
 
-talker()
+    find_lora()  # initial connect
+
+    rate = rospy.Rate(50)  # 50 Hz loop
+    last_msg_time = time.time()
+    last = ""  
+
+    while not rospy.is_shutdown():
+        check_lora()
+
+        if seriar is not None:
+            try:
+                if seriar.in_waiting:
+                    value = seriar.readline()
+                    ser = str(value, 'UTF-8')
+                    ch = parse_message(ser)
+                    last_msg_time = time.time()
+                    if ch and last != ch:
+                        pub.publish(ord(ch))
+                        last = ch
+            except Exception as e:
+                rospy.logerr(f"Serial read error: {e}")
+                try:
+                    seriar.close()
+                except:
+                    pass
+                seriar = None
+                pub.publish(ord('h'))
+                last = 'h'
+                find_lora()  # reconnect safely
+
+        # Publish 'h' if no new message for 2 seconds
+        if time.time() - last_msg_time > 2.0 and last != 'h':
+            pub.publish(ord('h'))
+            last = 'h'
+        rate.sleep()
+
+# talker()
+if __name__ == "__main__":
+    try:
+        talker()
+    except rospy.ROSInterruptException:
+        pass
