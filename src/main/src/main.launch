@@ -1,25 +1,83 @@
 <launch>
-	<include file="$(find realsense2_camera)/launch/rs_camera.launch">
-        <arg name="align_depth" value="true"/>	
-    </include>
-
-	<group ns="camera">
-        <param name="aligned_depth_to_color" value="true"/>
-    </group>
 	<node pkg="main" type="main.py" name="main" output="screen"/>
-	<node pkg="main" type="aruco.py" name="distance" output="screen" />
-	<node pkg="main" type="lora.py" name="movement_control"/>
+	<!-- <node pkg="main" type="aruco.py" name="distance" output="screen" /> -->
+	<!-- <node pkg="main" type="lora.py" name="movement_control"/> -->
 
-	<!-- <node pkg="ros_opencv" type="camera_streamer.py" name="camera_streamer"/> 
+	<!-- <node pkg="ros_opencv" type="camera_streamer.py" name="camera_streamer"/>  -->
 
-	<node pkg="scooping_control" type="scooping_websocket_server.py" name="scooping_control"/> -->
+	<!-- <node pkg="scooping_control" type="scooping_websocket_server.py" name="scooping_control"/> -->
 
-	<!-- <node pkg="main" type="roboarm.py" name="roboarm_control"/> -->
-	
-	<!-- Launch the nmea_serial_driver node for GPS data -->
-	<!-- <node pkg="nmea_navsat_driver" type="nmea_serial_driver" name="gps_driver"-->
-		<!-- <param name="port" value="/dev/ttyTHS1"/>
-		<param name="baud" value="57600"/>
-	</node> -->
+	<node pkg="main" type="roboarm.py" name="roboarm_control" output="screen"/>
+	<node pkg="joy" type="joy_node" name="joy_node" output="screen" />
 
+<!-- <node name="urg_node" pkg="urg_node" type="urg_node" output="screen">
+    <param name="ip_address" value=""/>
+    <param name="serial_port" value="/dev/ttyACM0"/>
+    <param name="serial_baud" value="115200"/>
+    <param name="frame_id" value="laser"/>
+    <param name="use_ros_time" value="true"/>
+  </node>
+
+  <include file="$(find realsense2_camera)/launch/rs_camera.launch">
+    <arg name="align_depth" value="true"/>
+  </include>
+
+  <include file="$(find rtabmap_launch)/launch/rtabmap.launch">
+    <arg name="rtabmap_args"        value="-delete_db_on_start"/>
+    <arg name="depth_topic"         value="/camera/aligned_depth_to_color/image_raw"/>
+    <arg name="rgb_topic"           value="/camera/color/image_raw"/>
+    <arg name="camera_info_topic"   value="/camera/color/camera_info"/>
+    <arg name="approx_sync"         value="false"/>
+    <arg name="publish_tf_map"      value="true"/>
+    <arg name="publish_tf_odom"     value="true"/>
+  </include>
+
+  <node pkg="tf2_ros" type="static_transform_publisher" name="odom_to_camera_broadcaster" args="
+    1.0 0.0 0.0  0.0 0.0 0.0
+    odom base_link"/>
+
+  <node pkg="tf2_ros" type="static_transform_publisher" name="base_to_camera_broadcaster" args="
+    1.0 0.0 0.0  0.0 0.0 0.0
+    base_link laser"/>
+
+  <arg name="scan_topic"  default="scan" />
+  <arg name="base_frame"  default="base_link"/>
+  <arg name="odom_frame"  default="odom"/>
+
+  <node pkg="gmapping" type="slam_gmapping" name="slam_gmapping" output="screen">
+    <remap from="scan" to="/scan"/>
+    <param name="base_frame" value="$(arg base_frame)"/>
+    <param name="odom_frame" value="$(arg odom_frame)"/>
+    
+    <param name="map_update_interval" value="2.0"/>        
+    <param name="maxUrange" value="50.0"/>
+    <param name="maxRange" value="50.0"/>
+    <param name="sigma" value="0.05"/>
+    <param name="kernelSize" value="1"/>
+    <param name="lstep" value="0.05"/>
+    <param name="astep" value="0.05"/>
+    <param name="iterations" value="5"/>
+    <param name="lsigma" value="0.075"/>
+    <param name="ogain" value="3.0"/>
+    <param name="lskip" value="0"/>
+    <param name="srr" value="0.01"/>
+    <param name="srt" value="0.02"/>
+    <param name="str" value="0.01"/>
+    <param name="stt" value="0.02"/>
+    <param name="linearUpdate" value="0.01"/>
+    <param name="angularUpdate" value="0.01"/>
+    <param name="temporalUpdate" value="0.1"/>
+    <param name="resampleThreshold" value="0.5"/>
+    <param name="particles" value="30"/>
+    <param name="xmin" value="-5.0"/>
+    <param name="ymin" value="-5.0"/>
+    <param name="xmax" value="5.0"/>
+    <param name="ymax" value="5.0"/>
+    <param name="delta" value="0.1"/>
+    <param name="llsamplerange" value="0.01"/>
+    <param name="llsamplestep" value="0.01"/>
+    <param name="lasamplerange" value="0.005"/>
+    <param name="lasamplestep" value="0.005"/>
+    <param name="minimumScore" value="0.005"/>   
+  </node>  -->
 </launch>
