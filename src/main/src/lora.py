@@ -47,6 +47,8 @@ def parse_message(ser):
         'right': 'd',
         'back': 's',
         'stop': 'h',
+        'up': 'u',
+        'down': 'j',
         '1': '1',
         '2': '2',
         # Add more mappings as needed
