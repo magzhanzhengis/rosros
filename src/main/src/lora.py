@@ -50,19 +50,7 @@ def parse_message(ser):
         'up': 'u',
         'down': 'j',
         '1': '1',
-        '2': '2',
-        # Add more mappings as needed
-        # 'ARM_ON': 'o',
-        # 'ARM_OFF': 'f',
-        # 'REBOOT': 'r',
-        # 'GRIPPER_OPEN': 'g',
-        # 'GRIPPER_CLOSE': 'c',
-        # 'GRIPPER_STOP': 't',
-        # 'x': 'x',
-        # 'y': 'y',
-        # 'z': 'z',
-        # 'l': 'l',
-        # 'idle': 'i',
+        '2': '2'
     }
     return mapping.get(ser, '')
 
