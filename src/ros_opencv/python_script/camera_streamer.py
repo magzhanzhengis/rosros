@@ -8,14 +8,55 @@ from aiortc.contrib.media import MediaPlayer
 import json
 import socket
 
+import pyudev
+import subprocess
+import os
+
 # Store active peer connections
 pcs = set()
+camera_tracks = []
 
+
+def is_camera_busy(device="/dev/video0"):
+    try:
+        # Check if any process is using the device
+        output = subprocess.check_output(["fuser", device], stderr=subprocess.DEVNULL)
+        return bool(output.strip())  # if output contains any PID, it's busy
+    except subprocess.CalledProcessError:
+        return False  # fuser returns non-zero when no process uses it
 
 class CameraVideoTrack(MediaStreamTrack):
     def __init__(self, id):
         super().__init__()
-        self.player = MediaPlayer(f"/dev/video{id}")  # Webcam on Jetson device
+        # Determine real device path
+        self.device_path = f"/dev/video{id}"
+
+        # Get USB product name using pyudev
+        try:
+            context = pyudev.Context()
+            device = pyudev.Devices.from_device_file(context, self.device_path)
+            product = device.properties.get("ID_MODEL", "Unknown")
+        except Exception as e:
+            print(f"Error getting USB product for {self.device_path}: {e}")
+            product = "Unknown"
+        
+        self.player = None
+        
+        if product == "USB_Camera":
+            self.player = MediaPlayer(
+                self.device_path,
+                format="v4l2",
+                options={
+                    "video_size": "640x480",
+                    "framerate": "15",
+                    "input_format": "mjpeg",
+                    "pixel_format": "yuv420p",  # or "yuyv422" depending on your camera
+                    "video_range": "full" 
+                }
+            )
+        else:
+            self.player = MediaPlayer(self.device_path)  # Webcam on Jetson device
+
         self.kind = "video"
 
     async def recv(self):
@@ -24,9 +65,10 @@ class CameraVideoTrack(MediaStreamTrack):
 
 async def websocket_handler(websocket):
     """Handle WebSocket signaling."""
+    global camera_tracks, pcs
     print("Client connected")
     configuration = RTCConfiguration(iceServers=[RTCIceServer(urls='stun:stun.l.google.com:19302')])
-    # configuration = RTCConfiguration(iceServers=[RTCIceServer(urls='')])
+    # configuration = RTCConfiguration(iceServers=[])
     # configuration = RTCConfiguration(iceServers=[RTCIceServer(urls='turn:openrelay.metered.ca:80', username='openrelayproject', credentials='openrelayproject')])
     pc = RTCPeerConnection(configuration=configuration)
     pcs.add(pc)
@@ -39,12 +81,17 @@ async def websocket_handler(websocket):
             await pc.close()
             pcs.discard(pc)
 
-
     try:
-        camera_track1 = CameraVideoTrack(6)
-        camera_track2 = CameraVideoTrack(4)
-        pc.addTrack(camera_track1)
-        pc.addTrack(camera_track2)
+        for i in range(4):
+            if not is_camera_busy(f"/dev/video{i*2}") and os.path.exists(f"/dev/video{i*2}"):
+                camera_track = CameraVideoTrack(i*2)
+                camera_tracks.append(camera_track)
+                print(f"Camera {i*2} is available.")
+            else:
+                print("Camera is currently busy.")
+    
+        for track in camera_tracks:
+            pc.addTrack(track)
 
         # Create SDP offer
         offer = await pc.createOffer()
@@ -106,6 +153,9 @@ def candidate_from_sdp(cand) -> RTCIceCandidate:
     assert len(bits) >= 8
     ip = bits[4]
     resolved_ip = socket.gethostbyname(ip)
+
+    print(f"IP: {ip}\n")
+    print(f"RESOLVED_IP: {resolved_ip}")
 
     candidate = RTCIceCandidate(
         component=int(bits[1]),

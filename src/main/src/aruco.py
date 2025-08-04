@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
 
 import cv2 as cv
 from cv2 import aruco
@@ -9,6 +9,7 @@ from std_msgs.msg import Float64
 calib_data_path = "/home/jetson/Downloads/MultiMatrix.npz"
 
 calib_data = np.load(calib_data_path)
+print(calib_data.files)
 cam_mat = calib_data["camMatrix"]
 dist_coef = calib_data["distCoef"]
 r_vectors = calib_data["rVector"]
@@ -17,14 +18,14 @@ t_vectors = calib_data["tVector"]
 
 MARKER_SIZE = 8  
 
-marker_dict = aruco.getPredefinedDictionary(aruco.DICT_4X4_50)
+marker_dict = aruco.Dictionary_get(aruco.DICT_4X4_50)
 
-param_markers = aruco.DetectorParameters()
+param_markers = aruco.DetectorParameters_create()
 
-cap = cv.VideoCapture(8) 
+cap = cv.VideoCapture(0) #give the server id shown in IP webcam App
 
-rospy.init_node('Dist', anonymous=True)
-pub = rospy.Publisher('distance', Float64 , queue_size=30)
+# pub = rospy.Publisher('distance', Float64, queue_size=10)
+# rospy.init_node('distance', anonymous=True)
 
 while True:
     ret, frame = cap.read()
@@ -49,6 +50,10 @@ while True:
             top_left = corners[1].ravel()
             bottom_right = corners[2].ravel()
             bottom_left = corners[3].ravel()
+
+
+            
+            # calculate the distance
             distance = np.sqrt(
                 tVec[i][0][2] ** 2 + tVec[i][0][0] ** 2 + tVec[i][0][1] ** 2
             )
@@ -77,10 +82,10 @@ while True:
                 2,
                 cv.LINE_AA,
             )
-            pub.publish(distance)
             # print(ids, "  ", corners)
-    else:
-        pub.publish(-1)
+    #         pub.publish(distance)
+    # else:
+    #     pub.publish(-1)
     cv.imshow("frame", frame)
     key = cv.waitKey(1)
     if key == ord("q"):

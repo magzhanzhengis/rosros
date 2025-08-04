@@ -17,12 +17,14 @@ from sensor_msgs.msg import NavSatFix
 from std_msgs.msg import Char, Float64
 from geometry_msgs.msg import Twist
 
+import csv
+import os
+import re
 
 # Define constants
 GPS_TOPIC = "/fix"
 MOVE_TOPIC = "/wasd"
 BUS_ADDRESS = 0x08
-
 
 class Odrive_Arm:
     """
@@ -33,7 +35,7 @@ class Odrive_Arm:
         self.serial_X = serial_X
         self.serial_YZ = serial_YZ
         self.axes = {}  # Initialize axes dictionary
-        # self._connect_to_odrive()
+        self._connect_to_odrive()
 
 
     def _connect_to_odrive(self):
@@ -69,7 +71,7 @@ class Odrive_Arm:
 
     def move_axis(self, axis_id: str, velocity: float):
         assert axis_id in self.axes
-        print(f"axis[{axis_id}]")
+        # print(f"axis[{axis_id}]")
         try:
             self.axes[axis_id].controller.input_vel = velocity
         except AttributeError:
@@ -100,14 +102,22 @@ class Core:
 		self.auto = 0
 		self.motor_is_connected = False
 		self.arm = Odrive_Arm("207039925453", "207C398D5453")
+		# self.arm = Odrive_Arm("316932743431", "316932743431")
 		self.vel = 30
 		self.go_to_close_loop()
 
 		# self.move_auto()
-		# self.auto = 1
+		self.auto = 0
+
+		self.csv_file = None
+		self.csv_writer = None
+		self.meta_filename = "current_log.txt"
+
+		self.file_name = self.load_last_filename()
+		self.set_output_file(self.file_name)
 		
 		self.init_subscribers()
-		rospy.spin()
+		# rospy.spin()
 
 	def init_subscribers(self):
 		rospy.Subscriber("/distance", Float64, self.dist_callback)
@@ -116,7 +126,7 @@ class Core:
 		#LoRa subscribers
 		rospy.Subscriber(MOVE_TOPIC, Char, self.movement_callback)
 		
-		rospy.spin()
+		# rospy.spin()
 
 	def go_to_close_loop(self):
 		for axis_id in self.arm.axes:
@@ -164,51 +174,44 @@ class Core:
 		if connected == False:
 			self.arm._connect_to_odrive()
 			self.go_to_close_loop()
+			self.file_name = self.load_last_filename()
+			self.set_output_file(self.file_name)
 
 		print( data.data )
 
 		self.move = data.data
 		print( self.move )
-		if chr(self.move) == 'u' and self.vel <= 70:
+		if chr(self.move) == 'u' and self.vel < 70:
 			self.vel += 10
-		elif chr(self.move) == 'j' and self.vel >= 10:
+		elif chr(self.move) == 'j' and self.vel > 30:
 			self.vel -= 10
 		
 		if chr(self.move) == 'w':
-			self.arm.move([-self.vel,-self.vel/2,self.vel,self.vel])
+			self.arm.move([-self.vel,-self.vel,self.vel,self.vel/2])
 		elif chr(self.move) == 'a':
-			self.arm.move([self.vel,self.vel/2,self.vel,self.vel])
+			self.arm.move([self.vel,self.vel,self.vel,self.vel/2])
 		elif chr(self.move) == 's':
-			self.arm.move([self.vel,self.vel/2,-self.vel,-self.vel])
+			self.arm.move([self.vel,self.vel,-self.vel,-self.vel/2])
 		elif chr(self.move) == 'd':
-			self.arm.move([-self.vel,-self.vel/2,-self.vel,-self.vel])
+			self.arm.move([-self.vel,-self.vel,-self.vel,-self.vel/2])
 		elif chr(self.move) == 'h':
 			self.arm.move([0,0,0,0])
 		else:
 			if self.move == 2:
 				self.auto = 0
 				self.arm.move([0,0,0,0])
-
-		self.print_curr()
-
-	def print_curr(self):
-		for axis_id, axis in self.arm.axes.items():
-			Iq = axis.motor.current_control.Iq_measured
-			# I_rms = math.sqrt((Ia**2 + Ib**2 + Ic**2) / 3)
-			# print(f"{axis_id} DURING RMS Current: {I_rms:.2f} A")
-			print(f"{axis_id}: Iq DURING {Iq}\n")
-
             
 	def dist_callback(self, data):
 		dist = data.data
 		if dist == -1 and self.auto == 1:
 			self.arm.move([self.vel/2,self.vel,self.vel,self.vel])
-		elif ( dist <= self.vel and self.auto == 1 ):
+		elif ( dist <= 40 and self.auto == 1 ):
 			self.turn = 0
+			self.auto = 0
 			self.arm.move([0,0,0,0])
 		elif self.auto == 1:
 			self.turn = 1
-			self.arm.move([-self.vel/2,-self.vel,self.vel,self.vel])
+			self.arm.move([-self.vel,-self.vel,self.vel,self.vel/2])
 
 	def on_error(self, error):
 		rospy.logerr("[Core] websocket error", error)
@@ -227,12 +230,12 @@ class Core:
 
 	# ODrive Motor control
 	def odrive_control(self, x, y):
-		left_speed = 100 * y
-		right_speed = 100 * y
-		if x != 0:
-			left_speed += 100 * x
-			right_speed -= 100 * x
-		#self.arm.move((-right_speed, -right_speed, left_speed, left_speed))
+		left_speed = 50 * x
+		right_speed = 50 * x
+		if y != 0:
+			left_speed -= 50 * y
+			right_speed += 50 * y
+		self.arm.move([-left_speed, -left_speed, right_speed, right_speed/2])
 
 
 	# Handling controls from the Console
@@ -241,8 +244,8 @@ class Core:
 		#control_data = cmd.get('control', {})
 		# x = int(control_data.get("x", 0) * 100)
 		# y = int(control_data.get("y", 0) * 100)
-		x = int(twist_msg.linear.x)
-		y = int(twist_msg.linear.y)
+		x = twist_msg.linear.x
+		y = twist_msg.angular.z
 		#x = int(control_data.get("x", 0))
 		#y = int(control_data.get("y", 0))
 		print(x, y)
@@ -250,25 +253,67 @@ class Core:
 		# arg = "{},{}".format(x, y)
 		# self.i2c_write(arg)
 
-	# def spin(self):
-	# 	while not rospy.is_shutdown():
-	# 		self.print_curr()
-	# 		rospy.Rate(1).sleep()
+	def increment_log_filename(self, filename):
+		match = re.match(r"(log)(\d+)(\.csv)?", filename)
+		if match:
+			prefix = match.group(1)  # 'log'
+			number = int(match.group(2))  # 1 → 2
+			extension = match.group(3) if match.group(3) else '.csv'
+			return f"{prefix}{number + 1}{extension}"
+		else:
+			# If no number found, default to log1.csv
+			return "log1.csv"
+
+	def load_last_filename(self):
+		if os.path.exists(self.meta_filename):
+			with open(self.meta_filename, 'r') as f:
+				filename = f.read().strip()
+				if filename:
+					return filename
+		return "log1.csv"  # Default if none saved
+
+	def save_current_filename(self, filename):
+		with open(self.meta_filename, 'w') as f:
+			f.write(filename)
+
+	def set_output_file(self, filename):
+		if self.csv_file:
+			self.csv_file.close()
+		self.csv_file = open(filename, mode='a', newline='')
+		self.csv_writer = csv.writer(self.csv_file)
+
+		# Write header if file is empty
+		if os.path.getsize(filename) == 0:
+			self.csv_writer.writerow(['timestamp', 'axis', 'Iq', 'Id', 'Iq_setpoint', 'Id_setpoint', 'velocity'])
+
+		self.file_name = self.increment_log_filename(filename)
+		self.save_current_filename(self.file_name)
+		rospy.loginfo(f"Switched logging to {filename}")
+
+	def spin(self):
+		rate = rospy.Rate(1) 
+		while not rospy.is_shutdown():
+			timestamp = rospy.get_time() % 60
+			for axis_name, axis in self.arm.axes.items():
+				if axis is None:
+					continue
+				try:
+					iq = axis.motor.current_control.Iq_measured
+					id = axis.motor.current_control.Id_measured
+					iq_setpoint = axis.motor.current_control.Iq_setpoint
+					id_setpoint = axis.motor.current_control.Id_setpoint
+					velocity = axis.encoder.vel_estimate
+					self.csv_writer.writerow([timestamp, axis_name, iq, id, iq_setpoint, id_setpoint, velocity])
+					self.csv_file.flush()  # Ensure it writes immediately
+				except Exception as e:
+					rospy.logwarn(f"Error logging current for {axis_name}: {e}")
+			rospy.loginfo(f"Current logged")
+			rate.sleep()
+			
 
 if __name__ == "__main__":
 	core = Core()
-	# core.spin()
+	core.spin()
 	# loop = asyncio.new_event_loop()
 	# asyncio.set_event_loop(loop)
 	# loop.stop()
-
-# odrv0.axis0.requested_state = AXIS_STATE_IDLE
-# odrv0.axis1.requested_state = AXIS_STATE_IDLE
-# odrv1.axis0.requested_state = AXIS_STATE_IDLE
-# odrv1.axis1.requested_state = AXIS_STATE_IDLE
-
-
-# odrv0.axis0.controller.input_vel = 0
-# odrv0.axis1.controller.input_vel = 0
-# odrv1.axis0.controller.input_vel = 0
-# odrv1.axis1.controller.input_vel = 0
