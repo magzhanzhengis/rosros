@@ -4,10 +4,14 @@ from evdev import InputDevice, categorize, ecodes
 from std_msgs.msg import Char 
 import rospy
 
-# Find your device (example: /dev/input/event6)
-device = InputDevice('/dev/input/event8')  # change as needed
+from evdev import InputDevice
 
-print(f"Reading from: {device.name}")
+device = InputDevice("/dev/input/event0")
+
+for i in range(30):
+    device = InputDevice(f"/dev/input/event{i}")
+    if ( device.name == "Wireless Controller" ):
+        break
 
 rospy.init_node('MOVE_MOVE', anonymous=True)
 pub = rospy.Publisher('/wasd', Char, queue_size=1)

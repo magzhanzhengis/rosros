@@ -1,3 +1,5 @@
+#!/usr/bin/env python3
+
 import serial
 import sys
 
@@ -6,6 +8,7 @@ ser = serial.Serial('/dev/ttyTHS0', 9600, timeout=1)
 try:
     while True:
         line = ser.readline().decode(errors='ignore').strip()
+        print(line)
         if line:
             i = 0
             cnt = 0

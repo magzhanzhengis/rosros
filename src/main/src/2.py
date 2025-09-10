@@ -14,9 +14,9 @@ if __name__ == '__main__':
     odom_pub = rospy.Publisher("odom", Odometry, queue_size=50)
     odom_broadcaster = tf.TransformBroadcaster()
 
-    x = 0.0
-    y = 0.0
-    th = 0.0
+    x = 0.1
+    y = 0.1
+    th = 0.1
 
     vx = 0
     vy = 0
@@ -25,7 +25,7 @@ if __name__ == '__main__':
     current_time = rospy.Time.now()
     last_time = rospy.Time.now()
 
-    rate = rospy.Rate(1.0)
+    rate = rospy.Rate(40)
     while not rospy.is_shutdown():
         current_time = rospy.Time.now()
         dt = (current_time - last_time).to_sec()

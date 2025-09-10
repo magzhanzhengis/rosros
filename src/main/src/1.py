@@ -8,7 +8,7 @@ app = Flask(__name__)
 # Open the webcam (USB webcam)
 
 def generate():
-    cap = cv2.VideoCapture(0)
+    cap = cv2.VideoCapture(2)
     while True:
         ret, frame = cap.read()
         if not ret:

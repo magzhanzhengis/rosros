@@ -83,6 +83,9 @@ async def websocket_handler(websocket):
 
     try:
         for i in range(4):
+            if i == 1:
+                continue
+
             if not is_camera_busy(f"/dev/video{i*2}") and os.path.exists(f"/dev/video{i*2}"):
                 camera_track = CameraVideoTrack(i*2)
                 camera_tracks.append(camera_track)

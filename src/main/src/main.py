@@ -115,6 +115,13 @@ class Core:
 
 		self.file_name = self.load_last_filename()
 		self.set_output_file(self.file_name)
+
+		self.manual = 0
+		self.nav = 1
+		self.done = 1
+		self.old = rospy.Time.now()
+		self.turn = 1
+		self.need = 1
 		
 		self.init_subscribers()
 		# rospy.spin()
@@ -126,7 +133,7 @@ class Core:
 		#LoRa subscribers
 		rospy.Subscriber(MOVE_TOPIC, Char, self.movement_callback)
 		
-		# rospy.spin()
+		rospy.spin()
 
 	def go_to_close_loop(self):
 		for axis_id in self.arm.axes:
@@ -187,13 +194,13 @@ class Core:
 			self.vel -= 10
 		
 		if chr(self.move) == 'w':
-			self.arm.move([-self.vel,-self.vel,self.vel,self.vel/2])
-		elif chr(self.move) == 'a':
-			self.arm.move([self.vel,self.vel,self.vel,self.vel/2])
-		elif chr(self.move) == 's':
 			self.arm.move([self.vel,self.vel,-self.vel,-self.vel/2])
-		elif chr(self.move) == 'd':
+		elif chr(self.move) == 'a':
 			self.arm.move([-self.vel,-self.vel,-self.vel,-self.vel/2])
+		elif chr(self.move) == 's':
+			self.arm.move([-self.vel,-self.vel,self.vel,self.vel/2])
+		elif chr(self.move) == 'd':
+			self.arm.move([self.vel,self.vel,self.vel,self.vel/2])
 		elif chr(self.move) == 'h':
 			self.arm.move([0,0,0,0])
 		else:
@@ -203,15 +210,30 @@ class Core:
             
 	def dist_callback(self, data):
 		dist = data.data
-		if dist == -1 and self.auto == 1:
-			self.arm.move([self.vel/2,self.vel,self.vel,self.vel])
-		elif ( dist <= 40 and self.auto == 1 ):
-			self.turn = 0
-			self.auto = 0
-			self.arm.move([0,0,0,0])
-		elif self.auto == 1:
+		if dist == -1 and self.nav == 0 and self.manual == 1:
+			if self.turn == 0:
+				self.arm.move([self.vel,self.vel,-self.vel,-self.vel/2])
+				if rospy.Time.now() - self.old >= self.need:
+					self.arm.move([0,0,0,0])
+					self.need += 1
+					self.turn = 0
+					self.old = rospy.Time.now()
+			else:
+                            self.arm.move([-self.vel,-self.vel,-self.vel,-self.vel/2])	
+                            if rospy.Time.now() - self.old >= self.need:
+                                self.arm.move([0,0,0,0])
+                                self.turn = 1
+                                self.old = rospy.Time.now()
+		# need to add that it can move only after the nav is done, but still need to think
+		elif dist > 0 and self.done == 0:
+			self.need = 1
 			self.turn = 1
-			self.arm.move([-self.vel,-self.vel,self.vel,self.vel/2])
+			self.nav = 1
+			self.done = 1
+			self.manual = 0
+			self.arm.move([0,0,0,0])
+			self.old = rospy.Time.now()
+			
 
 	def on_error(self, error):
 		rospy.logerr("[Core] websocket error", error)
@@ -235,7 +257,7 @@ class Core:
 		if y != 0:
 			left_speed -= 50 * y
 			right_speed += 50 * y
-		self.arm.move([-left_speed, -left_speed, right_speed, right_speed/2])
+		self.arm.move([left_speed, left_speed, -right_speed, -right_speed/2])
 
 
 	# Handling controls from the Console
@@ -249,6 +271,12 @@ class Core:
 		#x = int(control_data.get("x", 0))
 		#y = int(control_data.get("y", 0))
 		print(x, y)
+		if ( x == 0 and y == 0 ):
+			if self.done == 0:
+				self.nav = 0
+		else:
+			self.manual = 1
+			self.done = 0
 		self.odrive_control(x, y)
 		# arg = "{},{}".format(x, y)
 		# self.i2c_write(arg)
@@ -313,7 +341,7 @@ class Core:
 
 if __name__ == "__main__":
 	core = Core()
-	core.spin()
+	#ros.spin()
 	# loop = asyncio.new_event_loop()
 	# asyncio.set_event_loop(loop)
 	# loop.stop()
