@@ -67,14 +67,14 @@ set(main_CONFIG_INCLUDED TRUE)
 
 # set variables for source/devel/install prefixes
 if("FALSE" STREQUAL "TRUE")
-  set(main_SOURCE_PREFIX /home/jetson/catkin_ws/src/main)
-  set(main_DEVEL_PREFIX /home/jetson/catkin_ws/devel)
+  set(main_SOURCE_PREFIX /home/jetson/ros/src/main)
+  set(main_DEVEL_PREFIX /home/jetson/ros/devel)
   set(main_INSTALL_PREFIX "")
   set(main_PREFIX ${main_DEVEL_PREFIX})
 else()
   set(main_SOURCE_PREFIX "")
   set(main_DEVEL_PREFIX "")
-  set(main_INSTALL_PREFIX /home/jetson/catkin_ws/install)
+  set(main_INSTALL_PREFIX /home/jetson/ros/install)
   set(main_PREFIX ${main_INSTALL_PREFIX})
 endif()
 
@@ -91,9 +91,9 @@ endif()
 # flag project as catkin-based to distinguish if a find_package()-ed project is a catkin project
 set(main_FOUND_CATKIN_PROJECT TRUE)
 
-if(NOT " " STREQUAL " ")
+if(NOT "include " STREQUAL " ")
   set(main_INCLUDE_DIRS "")
-  set(_include_dirs "")
+  set(_include_dirs "include")
   if(NOT " " STREQUAL " ")
     set(_report "Check the issue tracker '' and consider creating a ticket if the problem has not been reported yet.")
   elseif(NOT " " STREQUAL " ")
@@ -118,7 +118,7 @@ endif()
 
 set(libraries "")
 foreach(library ${libraries})
-  # keep build configuration keywords, target names and absolute libraries as-is
+  # keep build configuration keywords, generator expressions, target names, and absolute libraries as-is
   if("${library}" MATCHES "^(debug|optimized|general)$")
     list(APPEND main_LIBRARIES ${library})
   elseif(${library} MATCHES "^-l")
@@ -146,6 +146,8 @@ foreach(library ${libraries})
       target_link_options("${interface_target_name}" INTERFACE "${library}")
     endif()
     list(APPEND main_LIBRARIES "${interface_target_name}")
+  elseif(${library} MATCHES "^\\$<")
+    list(APPEND main_LIBRARIES ${library})
   elseif(TARGET ${library})
     list(APPEND main_LIBRARIES ${library})
   elseif(IS_ABSOLUTE ${library})
@@ -154,7 +156,7 @@ foreach(library ${libraries})
     set(lib_path "")
     set(lib "${library}-NOTFOUND")
     # since the path where the library is found is returned we have to iterate over the paths manually
-    foreach(path /home/jetson/catkin_ws/install/lib;/home/jetson/catkin_ws/devel/lib;/opt/ros/noetic/lib)
+    foreach(path /home/jetson/ros/install/lib;/home/jetson/ros/devel/lib;/opt/ros/noetic/lib)
       find_library(lib ${library}
         PATHS ${path}
         NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
@@ -177,7 +179,7 @@ foreach(library ${libraries})
   endif()
 endforeach()
 
-set(main_EXPORTED_TARGETS "")
+set(main_EXPORTED_TARGETS "main_generate_messages_cpp;main_generate_messages_eus;main_generate_messages_lisp;main_generate_messages_nodejs;main_generate_messages_py")
 # create dummy targets for exported code generation targets to make life of users easier
 foreach(t ${main_EXPORTED_TARGETS})
   if(NOT TARGET ${t})
@@ -185,7 +187,7 @@ foreach(t ${main_EXPORTED_TARGETS})
   endif()
 endforeach()
 
-set(depends "")
+set(depends "roscpp;rospy;std_msgs;message_runtime")
 foreach(depend ${depends})
   string(REPLACE " " ";" depend_list ${depend})
   # the package name of the dependency must be kept in a unique variable so that it is not overwritten in recursive calls
@@ -214,7 +216,7 @@ foreach(depend ${depends})
   _list_append_deduplicate(main_EXPORTED_TARGETS ${${main_dep}_EXPORTED_TARGETS})
 endforeach()
 
-set(pkg_cfg_extras "")
+set(pkg_cfg_extras "main-msg-extras.cmake")
 foreach(extra ${pkg_cfg_extras})
   if(NOT IS_ABSOLUTE ${extra})
     set(extra ${main_DIR}/${extra})
